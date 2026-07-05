@@ -2,41 +2,32 @@
 
 All notable changes to Contractory are documented here.
 
-## [1.0.0] — 2025-06-25
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [1.0.0] - 2026-06-27
+
+First public release of Contractory — the open-source Developer OS for the Arc blockchain.
 
 ### Added
-- **Contract Studio** — Monaco IDE with Arc-specific Solidity tooling
-  - Real `solc 0.8.35` compilation via server API
-  - Arc Compatibility Analyzer (PREVRANDAO, SELFDESTRUCT, decimal mismatch)
-  - Security Scanner (reentrancy, tx.origin, floating pragma)
-  - USDC gas estimation with live Arc RPC
-  - Deploy Wizard (8-step: compile → analyze → estimate → deploy → confirm → verify → save → done)
-  - 5 built-in templates: ERC20, ERC721, ERC1155, ERC-8004, ERC-8183
-- **Contract Control Center** — Etherscan + Tenderly + Defender for Arc
-  - Health Score with 6 sub-scores
-  - AI Executive Summary (Claude-powered)
-  - One-Click Fix (generate → preview → deploy)
-  - Function Studio with viem/ethers/curl code generation
-  - Live event monitoring via viem `getLogs`
-  - Contract Timeline
-- **Payments Hub** — Programmable money on Arc
-  - Send Center (Single, Batch, CSV)
-  - Bridge Center with route comparison (Circle CCTP, LayerZero, Wormhole)
-  - Swap Center
-  - Unified Balance across 6 chains
-  - Payment Automations + Recipes
-- **AI Agent Studio** — ERC-8004 onchain identity
-  - Agent Builder wizard
-  - Reputation Dashboard
-  - AI Playground (explainable, auditable, replayable)
-  - Version History with rollback
-- **Infrastructure**
-  - SIWE authentication
-  - Supabase persistence with RLS
-  - EventBus for cross-component communication
-  - Plugin system with 45 built-in commands
-  - Command palette (⌘K)
-  - Retry utilities with exponential backoff
-  - Full TypeScript coverage
-  - Vitest unit + integration tests
-  - Playwright E2E tests
+- Contract Studio with a Monaco-based editor and import-free, Arc-compatible templates (ERC20, ERC721, ERC1155, ERC-8004, ERC-8183).
+- In-browser Solidity compilation with a Problems panel.
+- Arc Compatibility Analyzer with a 0-100 score and Arc-specific static checks (USDC-native gas, no PREVRANDAO, no forbidden SELFDESTRUCT, safe value transfers).
+- Deploy Wizard for deploying contracts to Arc Testnet, paying gas in USDC.
+- Contract Control Center with per-contract overview, ABI, functions, events and an AI executive summary backed by real stored data.
+- Wallet connection via RainbowKit / wagmi with Sign-In With Ethereum (SIWE).
+- Dashboard with quick actions that open Contract Studio preloaded with a chosen template.
+- Premium "Coming Soon" previews for planned modules (Explorer, Templates, Security Center, AI Assistant, Payments).
+
+### Changed
+- Dashboard redesigned around a hero and quick actions; Recent Contracts wired to real deployments.
+- "Verify on ArcScan" now opens the ArcScan verification page for the contract instead of a placeholder action.
+
+### Fixed
+- Deployments that revert on-chain are no longer recorded as active contracts.
+- Contract detail page no longer crashes on unverified contracts.
+- Contracts are stored and queried with the correct Arc Testnet chain id (5042002).
+- Cleaned broken UTF-8 characters across the codebase.
+
+### Removed
+- Placeholder "one-click fix" flow that simulated applying and deploying fixes.
