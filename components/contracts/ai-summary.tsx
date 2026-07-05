@@ -1,7 +1,6 @@
 'use client'
 
 import { useState }              from 'react'
-import { useRouter }             from 'next/navigation'
 import { cn }                    from '@/lib/utils'
 import {
   Sparkles, AlertTriangle, CheckCircle2, Info,
@@ -24,99 +23,6 @@ interface AiSummaryProps {
   verified:     boolean
   health:       number
   findings:     Finding[]
-}
-
-type FixState = 'idle' | 'generating' | 'preview' | 'deploying' | 'done'
-
-function OneCLickFix({ finding }: { finding: Finding }) {
-  const [state, setState] = useState<FixState>('idle')
-  const router = useRouter()
-
-  const run = async () => {
-    setState('generating')
-    await new Promise((r) => setTimeout(r, 1200))
-    setState('preview')
-  }
-
-  const deploy = async () => {
-    setState('deploying')
-    await new Promise((r) => setTimeout(r, 1000))
-    setState('done')
-  }
-
-  if (state === 'idle') {
-    return (
-      <button
-        onClick={run}
-        className="flex items-center gap-1.5 rounded-md bg-accent px-2.5 py-1.5 text-2xs font-medium text-white hover:bg-accent-hover transition-colors"
-      >
-        <Wrench size={11} aria-hidden="true" />
-        {finding.fixLabel ?? 'One-Click Fix'}
-      </button>
-    )
-  }
-
-  if (state === 'generating') {
-    return (
-      <div className="flex items-center gap-1.5 text-2xs text-text-tertiary">
-        <Loader2 size={11} className="animate-spin" aria-hidden="true" />
-        Generating fix...
-      </div>
-    )
-  }
-
-  if (state === 'preview') {
-    return (
-      <div className="mt-2 rounded-lg border border-accent-border bg-accent-subtle p-3 space-y-2">
-        <p className="text-2xs font-semibold text-accent">Generated fix</p>
-        <pre className="text-2xs font-mono text-text-secondary bg-background-secondary rounded p-2 overflow-x-auto">
-{`// Add to constructor or as separate extension
-import "@openzeppelin/contracts/token/ERC20/extensions/ERC20Capped.sol";
-
-// Replace unlimited mint with capped version
-constructor(uint256 cap) ERC20Capped(cap) {
-    // cap = maximum total supply
-}`}
-        </pre>
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => router.push('/platform/studio')}
-            className="flex items-center gap-1.5 rounded-md border border-border-subtle bg-background-secondary px-2 py-1 text-2xs text-text-secondary hover:bg-background-tertiary transition-colors"
-          >
-            <Eye size={10} aria-hidden="true" />
-            Preview in Studio
-          </button>
-          <button
-            onClick={deploy}
-            className="flex items-center gap-1.5 rounded-md bg-accent px-2 py-1 text-2xs font-medium text-white hover:bg-accent-hover transition-colors"
-          >
-            <Rocket size={10} aria-hidden="true" />
-            Apply & Deploy
-          </button>
-          <button onClick={() => setState('idle')} className="text-2xs text-text-disabled hover:text-text-tertiary">
-            Dismiss
-          </button>
-        </div>
-      </div>
-    )
-  }
-
-  if (state === 'deploying') {
-    return (
-      <div className="flex items-center gap-1.5 text-2xs text-text-tertiary">
-        <Loader2 size={11} className="animate-spin" aria-hidden="true" />
-        Deploying fix...
-      </div>
-    )
-  }
-
-  // done
-  return (
-    <div className="flex items-center gap-1.5 text-2xs text-usdc">
-      <CheckCircle2 size={11} aria-hidden="true" />
-      Fix applied successfully
-    </div>
-  )
 }
 
 const LEVEL_CONFIG = {
@@ -163,9 +69,9 @@ export function AiExecutiveSummary({
             : `${findings.filter((f) => f.level === 'critical').length} critical issue(s) found. `
           }
           {contractType === 'ERC20'
-            ? 'Ownership is centralized · · the owner can mint unlimited tokens. Consider adding ERC20Capped to limit total supply. Adding ERC20Permit support would improve wallet UX for gasless approvals.'
+            ? 'Ownership is centralized ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â·ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â· the owner can mint unlimited tokens. Consider adding ERC20Capped to limit total supply. Adding ERC20Permit support would improve wallet UX for gasless approvals.'
             : contractType === 'ERC721'
-            ? 'Source code not verified · · this reduces trust. Consider verifying on ArcScan. No randomness vulnerabilities found (good · · PREVRANDAO = 0 on Arc).'
+            ? 'Source code not verified ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â·ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â· this reduces trust. Consider verifying on ArcScan. No randomness vulnerabilities found (good ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â·ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â· PREVRANDAO = 0 on Arc).'
             : 'Contract is functional and Arc-compatible.'
           }
         </p>
@@ -199,8 +105,6 @@ export function AiExecutiveSummary({
                       {f.fixLabel ?? 'Open'}
                     </a>
                   </div>
-                ) : f.fixable ? (
-                  <div className="pl-4"><OneCLickFix finding={f} /></div>
                 ) : null}
               </div>
             )
@@ -246,8 +150,7 @@ export function generateFindings(
       level:   'warning',
       title:   'Unlimited minting capability',
       detail:  'The owner can mint any amount of tokens at any time. This creates centralization risk and potential for value dilution.',
-      fixable: true,
-      fixLabel: 'Add supply cap',
+      fixable: false,
     })
     findings.push({
       level:   'info',
@@ -261,7 +164,7 @@ export function generateFindings(
     findings.push({
       level:   'info',
       title:   'Randomness check passed',
-      detail:  'No PREVRANDAO usage detected. Arc always returns 0 for PREVRANDAO · · using an oracle for randomness is the correct approach.',
+      detail:  'No PREVRANDAO usage detected. Arc always returns 0 for PREVRANDAO ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â·ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â· using an oracle for randomness is the correct approach.',
       fixable: false,
     })
   }
