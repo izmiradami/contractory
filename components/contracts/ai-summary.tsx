@@ -69,10 +69,10 @@ export function AiExecutiveSummary({
             : `${findings.filter((f) => f.level === 'critical').length} critical issue(s) found. `
           }
           {contractType === 'ERC20'
-            ? 'Ownership is centralized ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â·ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â· the owner can mint unlimited tokens. Consider adding ERC20Capped to limit total supply. Adding ERC20Permit support would improve wallet UX for gasless approvals.'
+            ? 'Ownership is centralized - the owner can mint unlimited tokens. Consider adding ERC20Capped to limit total supply. Adding ERC20Permit support would improve wallet UX for gasless approvals.'
             : contractType === 'ERC721'
-            ? 'Source code not verified ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â·ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â· this reduces trust. Consider verifying on ArcScan. No randomness vulnerabilities found (good ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â·ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â· PREVRANDAO = 0 on Arc).'
-            : 'Contract is functional and Arc-compatible.'
+            ? 'Source code not verified - this reduces trust. Consider verifying on ArcScan. No randomness vulnerabilities found (PREVRANDAO = 0 on Arc).'
+            : 'Compiled against Arc constraints. Verify the contract on ArcScan to confirm its on-chain source.'
           }
         </p>
       </div>
@@ -164,7 +164,7 @@ export function generateFindings(
     findings.push({
       level:   'info',
       title:   'Randomness check passed',
-      detail:  'No PREVRANDAO usage detected. Arc always returns 0 for PREVRANDAO ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â·ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â· using an oracle for randomness is the correct approach.',
+      detail:  'No PREVRANDAO usage detected. Arc always returns 0 for PREVRANDAO ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â·ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â· using an oracle for randomness is the correct approach.',
       fixable: false,
     })
   }
