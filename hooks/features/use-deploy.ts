@@ -113,7 +113,7 @@ async function verifyOnArcScan(params: {
     return data.status === '1'
 
   } catch {
-    logger.warn('ArcScan verify failed · will retry later')
+      logger.warn('ArcScan verify failed - will retry later')
     return false
   }
 }
@@ -176,7 +176,7 @@ export function useDeploy() {
 
       if (criticalErrors.length > 0) {
         throw Object.assign(
-          new Error(`${criticalErrors.length} Arc compatibility error(s) must be fixed:\n· ${criticalErrors.map(e => e.description).join('\n· ')}`),
+          new Error(`${criticalErrors.length} Arc compatibility error(s) must be fixed:\n${criticalErrors.map(e => e.description).join('\n')}`),
           { phase: 'analyzing' }
         )
       }
@@ -225,9 +225,16 @@ export function useDeploy() {
 
       const receipt = await publicClient.waitForTransactionReceipt({
         hash:    txHash,
-        timeout: 30_000,  // 30s max · Arc is sub-second, but allow network variance
+        timeout: 30_000,  // 30s max - Arc is sub-second, but allow network variance
       })
 
+      if (receipt.status === 'reverted') {
+        eventBus.emit('tx.final', { hash: txHash, chainId: 5042002, success: false })
+        throw Object.assign(
+          new Error('Contract creation reverted on-chain. No contract was deployed.'),
+          { phase: 'confirming' }
+        )
+      }
       const deployedAddress = receipt.contractAddress
       if (!deployedAddress) {
         throw Object.assign(
