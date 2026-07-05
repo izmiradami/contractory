@@ -210,11 +210,32 @@ export function useDeploy() {
 
       eventBus.emit('tx.pending', { hash: 'pending', chainId: 5042002 })
 
+      const ctor = (abi as Array<{ type?: string; inputs?: Array<{ name?: string; type?: string }> }>)
+        .find((item) => item?.type === 'constructor')
+      const constructorArgs: unknown[] = (ctor?.inputs ?? []).map((input) => {
+        const t = input.type ?? ''
+        const n = (input.name ?? '').toLowerCase()
+        if (t === 'address') return address
+        if (t === 'string') {
+          if (n.includes('uri') || n.includes('url')) return 'https://contractory.xyz/metadata/{id}.json'
+          if (n.includes('symbol')) return 'CTR'
+          return contractName || 'Contractory Token'
+        }
+        if (t.startsWith('uint') || t.startsWith('int')) {
+          if (n.includes('decimal')) return 18
+          if (n.includes('max') || n.includes('cap')) return 10000n
+          return 1000000n
+        }
+        if (t === 'bool') return false
+        if (t.startsWith('bytes')) return '0x'
+        return 0n
+      })
       const txHash = await walletClient.deployContract({
         abi,
         bytecode,
         account: address,
         gas:     gasLimit,
+        ...(constructorArgs.length > 0 ? { args: constructorArgs } : {}),
       })
 
       logger.info('TX submitted', { txHash })
