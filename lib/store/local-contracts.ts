@@ -3,12 +3,17 @@
 
 import type { StoredContract } from '@/components/contracts/types'
 
-const KEY = 'contractory.contracts.v1'
+const KEY       = 'contractory.contracts.v1'
+const FAVORITES = 'contractory.favorites.v1'
+
+function readFavorites(): string[] {
+  try { return JSON.parse(localStorage.getItem(FAVORITES) ?? '[]') as string[] } catch { return [] }
+}
 
 function readAll(): StoredContract[] {
   try {
     const rows = JSON.parse(localStorage.getItem(KEY) ?? '[]') as StoredContract[]
-    return rows.map((r) => ({ ...r, deployedAt: new Date(r.deployedAt) }))
+    return rows.map((r) => ({ ...r, isFavorite: readFavorites().includes(r.id), deployedAt: new Date(r.deployedAt) }))
   } catch { return [] }
 }
 
@@ -30,9 +35,13 @@ export const localContracts = {
       return true
     } catch { return false }
   },
+  isFavorite(id: string): boolean {
+    return readFavorites().includes(id)
+  },
   setFavorite(id: string, isFavorite: boolean): void {
     try {
-      localStorage.setItem(KEY, JSON.stringify(readAll().map((c) => c.id === id ? { ...c, isFavorite } : c)))
+      const rest = readFavorites().filter((f) => f !== id)
+      localStorage.setItem(FAVORITES, JSON.stringify(isFavorite ? [...rest, id] : rest))
     } catch { /* storage unavailable */ }
   },
 }

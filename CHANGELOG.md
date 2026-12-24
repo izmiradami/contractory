@@ -22,6 +22,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The compiler no longer silently substitutes another contract from the same file.
 - The agent builder no longer claims an on-chain registration that never happened.
 
+### Security
+- The public database key can no longer write anything or read source code. Previously anyone could add contracts to any wallet's list.
+- Deployments are saved by the server, which checks owner, address and bytecode on-chain.
+- Removed the unused sign-in routes, whose session cookie was not signed.
+- The code editor is served from our own domain instead of a CDN, with a content security policy and stricter headers.
+- API routes limit request size and rate.
+- Updated Next.js, viem, wagmi and Supabase; removed about 30 unused packages.
+- Templates: job escrow can no longer lock funds, and ERC721/ERC1155 refuse recipients that cannot hold tokens.
+
 ## [1.0.0] - 2026-06-27
 
 First public release of Contractory — the open-source Developer OS for the Arc blockchain.

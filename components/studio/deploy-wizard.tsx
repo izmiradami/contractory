@@ -18,17 +18,18 @@ const LINK    = 'inline-flex items-center gap-1 text-xs text-interactive hover:t
 
 function ReviewForm({ prepared, onDeploy, onCancel }: {
   prepared: PreparedContract
-  onDeploy: (values: string[]) => void
+  onDeploy: (values: string[], publishSource: boolean) => void
   onCancel: () => void
 }) {
   const { address } = useAccount()
   const { label, isMainnet } = useActiveArcNetwork()
   const [values, setValues] = useState(() => prepared.inputs.map((i) =>
     suggestArg(i, { address, contractName: prepared.contractName, isMainnet })))
+  const [publish,  setPublish]  = useState(true)
   const [accepted, setAccepted] = useState(false)
 
   return (
-    <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); onDeploy(values) }}>
+    <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); onDeploy(values, publish) }}>
       <p className="text-xs text-text-secondary">
         Deploying <strong className="text-text-primary">{prepared.contractName}</strong> to{' '}
         <strong className={isMainnet ? 'text-status-warning' : 'text-usdc'}>{label}</strong>
@@ -47,6 +48,10 @@ function ReviewForm({ prepared, onDeploy, onCancel }: {
           />
         </label>
       ))}
+      <label className="flex max-w-md items-start gap-2 text-2xs text-text-tertiary">
+        <input type="checkbox" checked={publish} onChange={(e) => setPublish(e.target.checked)} className="mt-0.5" />
+        Publish the source on the Arc explorer so others can check it. Anyone will be able to read it.
+      </label>
       {isMainnet && (
         <label className="flex max-w-md items-start gap-2 rounded-lg border border-status-warning/20 bg-status-warning/10 px-3 py-2">
           <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} className="mt-0.5" />
@@ -85,7 +90,7 @@ export function DeployWizard({ source, contractName, score }: { source: string; 
         <div className="space-y-1.5 rounded-lg border border-border-subtle bg-background-secondary p-3 font-mono text-xs">
           <p className="break-all"><span className="text-text-tertiary">Address: </span><span className="text-interactive">{result.address}</span></p>
           <p><span className="text-text-tertiary">Gas paid: </span><span className="text-usdc">{result.gasCost}</span></p>
-          <p><span className="text-text-tertiary">Source verified: </span>{result.verified ? 'Yes' : 'Not yet, verify it on the explorer'}</p>
+          <p><span className="text-text-tertiary">Source verified: </span>{result.verified ? 'Yes' : 'No'}</p>
         </div>
         {result.saved !== 'saved' && (
           <p className="text-xs text-status-warning">
@@ -147,7 +152,7 @@ export function DeployWizard({ source, contractName, score }: { source: string; 
 
         {phase === 'review' && prepared && (
           // The key resets values and consent whenever the network changes.
-          <ReviewForm key={chainId} prepared={prepared} onCancel={reset} onDeploy={(values) => deploy(prepared, values, chainId)} />
+          <ReviewForm key={chainId} prepared={prepared} onCancel={reset} onDeploy={(values, publish) => deploy(prepared, values, chainId, publish)} />
         )}
 
         {!failed && !['idle', 'review'].includes(phase) && (

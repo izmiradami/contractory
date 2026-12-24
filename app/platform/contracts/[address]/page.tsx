@@ -465,7 +465,9 @@ export default function ContractDetailPage({
               )}
 
               {rightTab === 'security' && (
-                <SecurityPanel source={''} />
+                contract.sourceCode
+                  ? <SecurityPanel source={contract.sourceCode} />
+                  : <p className="text-xs text-text-tertiary">Source is not stored in this browser, so it cannot be scanned here. Open it in Contract Studio to run the checks.</p>
               )}
 
               {rightTab === 'gas' && (

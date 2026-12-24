@@ -18,6 +18,7 @@ cp .env.example .env.local
 Required:
 - `NEXT_PUBLIC_SUPABASE_URL` — from Supabase dashboard → API
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY` — from Supabase dashboard → API
+- `SUPABASE_SERVICE_ROLE_KEY` — from Supabase dashboard → API Keys. Server only, never prefix it with `NEXT_PUBLIC_`
 - `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` — from cloud.walletconnect.com
 
 ## Database Setup
@@ -40,6 +41,7 @@ vercel
 # Set environment variables
 vercel env add NEXT_PUBLIC_SUPABASE_URL
 vercel env add NEXT_PUBLIC_SUPABASE_ANON_KEY
+vercel env add SUPABASE_SERVICE_ROLE_KEY
 vercel env add NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID
 vercel env add NEXT_PUBLIC_APP_URL  # your Vercel URL
 

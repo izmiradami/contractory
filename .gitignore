@@ -46,3 +46,6 @@ typechain-types/
 # Logs
 *.log
 npm-debug.log*
+
+# Copied from node_modules at build time
+public/monaco/

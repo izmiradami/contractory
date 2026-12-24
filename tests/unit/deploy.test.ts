@@ -74,7 +74,8 @@ describe('contract store', () => {
   it('keeps a contract when the database write fails, on its own network only', async () => {
     const { contractStore } = await import('@/lib/store/contract-store')
     db.fail = true
-    expect(await contractStore.save(contract)).toBe('local')
+    vi.stubGlobal('fetch', async () => new Response('{"error":"down"}', { status: 502 }))
+    expect(await contractStore.save(contract)).toMatchObject({ saved: 'local' })
     const mainnet = await contractStore.getByOwner(ADDR.toUpperCase().replace('0X', '0x'), 5042)
     expect(mainnet.contracts).toHaveLength(1)
     expect(mainnet.error).not.toBeNull()
@@ -83,7 +84,8 @@ describe('contract store', () => {
   })
 
   it('reports a normal save', async () => {
+    vi.stubGlobal('fetch', async () => new Response('{"ok":true,"verified":true}'))
     const { contractStore } = await import('@/lib/store/contract-store')
-    expect(await contractStore.save(contract)).toBe('saved')
+    expect(await contractStore.save(contract)).toEqual({ saved: 'saved', verified: true })
   })
 })

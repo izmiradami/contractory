@@ -131,6 +131,10 @@ pragma solidity ^0.8.24;
  * - No PREVRANDAO randomness; mint IDs are sequential.
  * - Transfers to address(0) revert.
  */
+interface IERC721Receiver {
+    function onERC721Received(address operator, address from, uint256 tokenId, bytes calldata data) external returns (bytes4);
+}
+
 contract ArcNFT {
     string public name;
     string public symbol;
@@ -139,7 +143,7 @@ contract ArcNFT {
     uint256 private _nextTokenId;
     uint256 public maxSupply;
 
-    mapping(uint256 => address) public ownerOf;
+    mapping(uint256 => address) private _owners;
     mapping(address => uint256) public balanceOf;
     mapping(uint256 => address) public getApproved;
     mapping(address => mapping(address => bool)) public isApprovedForAll;
@@ -154,6 +158,7 @@ contract ArcNFT {
     error MaxSupplyReached();
     error NotAuthorized();
     error TokenNotFound();
+    error UnsafeRecipient();
 
     modifier onlyOwner() {
         if (msg.sender != owner) revert NotOwner();
@@ -167,24 +172,34 @@ contract ArcNFT {
         owner     = msg.sender;
     }
 
+    function supportsInterface(bytes4 id) external pure returns (bool) {
+        return id == 0x01ffc9a7 || id == 0x80ac58cd || id == 0x5b5e139f; // ERC165, ERC721, ERC721Metadata
+    }
+
+    function ownerOf(uint256 tokenId) public view returns (address holder) {
+        holder = _owners[tokenId];
+        if (holder == address(0)) revert TokenNotFound();
+    }
+
     function mint(address to, string calldata uri) external onlyOwner returns (uint256 tokenId) {
         if (to == address(0)) revert ZeroAddress();
         if (_nextTokenId >= maxSupply) revert MaxSupplyReached();
 
         tokenId = _nextTokenId++;
-        ownerOf[tokenId]   = to;
+        _owners[tokenId]   = to;
         balanceOf[to]     += 1;
         _tokenURIs[tokenId] = uri;
         emit Transfer(address(0), to, tokenId);
+        _checkReceiver(address(0), to, tokenId, "");
     }
 
     function tokenURI(uint256 tokenId) external view returns (string memory) {
-        if (ownerOf[tokenId] == address(0)) revert TokenNotFound();
+        if (_owners[tokenId] == address(0)) revert TokenNotFound();
         return _tokenURIs[tokenId];
     }
 
     function approve(address to, uint256 tokenId) external {
-        address holder = ownerOf[tokenId];
+        address holder = ownerOf(tokenId);
         if (msg.sender != holder && !isApprovedForAll[holder][msg.sender]) revert NotAuthorized();
         getApproved[tokenId] = to;
         emit Approval(holder, to, tokenId);
@@ -197,7 +212,7 @@ contract ArcNFT {
 
     function transferFrom(address from, address to, uint256 tokenId) public {
         if (to == address(0)) revert ZeroAddress();
-        if (ownerOf[tokenId] != from) revert NotAuthorized();
+        if (_owners[tokenId] != from) revert NotAuthorized();
         if (
             msg.sender != from &&
             getApproved[tokenId] != msg.sender &&
@@ -207,8 +222,24 @@ contract ArcNFT {
         delete getApproved[tokenId];
         balanceOf[from] -= 1;
         balanceOf[to]   += 1;
-        ownerOf[tokenId] = to;
+        _owners[tokenId] = to;
         emit Transfer(from, to, tokenId);
+    }
+
+    function safeTransferFrom(address from, address to, uint256 tokenId) external {
+        safeTransferFrom(from, to, tokenId, "");
+    }
+
+    function safeTransferFrom(address from, address to, uint256 tokenId, bytes memory data) public {
+        transferFrom(from, to, tokenId);
+        _checkReceiver(from, to, tokenId, data);
+    }
+
+    // Tokens sent to a contract that cannot handle them would be lost, so refuse.
+    function _checkReceiver(address from, address to, uint256 tokenId, bytes memory data) private {
+        if (to.code.length == 0) return;
+        if (IERC721Receiver(to).onERC721Received(msg.sender, from, tokenId, data)
+            != IERC721Receiver.onERC721Received.selector) revert UnsafeRecipient();
     }
 
     function totalMinted() external view returns (uint256) {
@@ -234,11 +265,16 @@ pragma solidity ^0.8.24;
  * - No PREVRANDAO usage.
  * - Batch operations are gas-efficient on Arc (USDC gas).
  */
+interface IERC1155Receiver {
+    function onERC1155Received(address operator, address from, uint256 id, uint256 value, bytes calldata data) external returns (bytes4);
+    function onERC1155BatchReceived(address operator, address from, uint256[] calldata ids, uint256[] calldata values, bytes calldata data) external returns (bytes4);
+}
+
 contract ArcMultiToken {
     address public owner;
     string  public uri;
 
-    mapping(uint256 => mapping(address => uint256)) public balanceOf;
+    mapping(address => mapping(uint256 => uint256)) public balanceOf;
     mapping(address => mapping(address => bool)) public isApprovedForAll;
     mapping(uint256 => uint256) public totalSupply;
 
@@ -249,6 +285,8 @@ contract ArcMultiToken {
     error NotOwner();
     error NotAuthorized();
     error LengthMismatch();
+    error ZeroAddress();
+    error UnsafeRecipient();
     error InsufficientBalance();
 
     modifier onlyOwner() {
@@ -261,19 +299,33 @@ contract ArcMultiToken {
         owner = msg.sender;
     }
 
+    function supportsInterface(bytes4 id) external pure returns (bool) {
+        return id == 0x01ffc9a7 || id == 0xd9b67a26 || id == 0x0e89341c; // ERC165, ERC1155, ERC1155MetadataURI
+    }
+
+    function balanceOfBatch(address[] calldata accounts, uint256[] calldata ids) external view returns (uint256[] memory balances) {
+        if (accounts.length != ids.length) revert LengthMismatch();
+        balances = new uint256[](ids.length);
+        for (uint256 i = 0; i < ids.length; i++) balances[i] = balanceOf[accounts[i]][ids[i]];
+    }
+
     function mint(address to, uint256 id, uint256 amount) external onlyOwner {
-        balanceOf[id][to] += amount;
+        if (to == address(0)) revert ZeroAddress();
+        balanceOf[to][id] += amount;
         totalSupply[id]   += amount;
         emit TransferSingle(msg.sender, address(0), to, id, amount);
+        _checkReceiver(address(0), to, id, amount, "");
     }
 
     function mintBatch(address to, uint256[] calldata ids, uint256[] calldata amounts) external onlyOwner {
+        if (to == address(0)) revert ZeroAddress();
         if (ids.length != amounts.length) revert LengthMismatch();
         for (uint256 i = 0; i < ids.length; i++) {
-            balanceOf[ids[i]][to] += amounts[i];
+            balanceOf[to][ids[i]] += amounts[i];
             totalSupply[ids[i]]   += amounts[i];
         }
         emit TransferBatch(msg.sender, address(0), to, ids, amounts);
+        _checkBatchReceiver(address(0), to, ids, amounts, "");
     }
 
     function setApprovalForAll(address operator, bool approved) external {
@@ -281,12 +333,43 @@ contract ArcMultiToken {
         emit ApprovalForAll(msg.sender, operator, approved);
     }
 
-    function safeTransferFrom(address from, address to, uint256 id, uint256 amount) external {
-        if (msg.sender != from && !isApprovedForAll[from][msg.sender]) revert NotAuthorized();
-        if (balanceOf[id][from] < amount) revert InsufficientBalance();
-        balanceOf[id][from] -= amount;
-        balanceOf[id][to]   += amount;
+    function safeTransferFrom(address from, address to, uint256 id, uint256 amount, bytes calldata data) external {
+        _authorize(from, to);
+        _move(from, to, id, amount);
         emit TransferSingle(msg.sender, from, to, id, amount);
+        _checkReceiver(from, to, id, amount, data);
+    }
+
+    function safeBatchTransferFrom(address from, address to, uint256[] calldata ids, uint256[] calldata amounts, bytes calldata data) external {
+        _authorize(from, to);
+        if (ids.length != amounts.length) revert LengthMismatch();
+        for (uint256 i = 0; i < ids.length; i++) _move(from, to, ids[i], amounts[i]);
+        emit TransferBatch(msg.sender, from, to, ids, amounts);
+        _checkBatchReceiver(from, to, ids, amounts, data);
+    }
+
+    function _authorize(address from, address to) private view {
+        if (to == address(0)) revert ZeroAddress();
+        if (msg.sender != from && !isApprovedForAll[from][msg.sender]) revert NotAuthorized();
+    }
+
+    function _move(address from, address to, uint256 id, uint256 amount) private {
+        if (balanceOf[from][id] < amount) revert InsufficientBalance();
+        balanceOf[from][id] -= amount;
+        balanceOf[to][id]   += amount;
+    }
+
+    // Tokens sent to a contract that cannot handle them would be lost, so refuse.
+    function _checkReceiver(address from, address to, uint256 id, uint256 amount, bytes memory data) private {
+        if (to.code.length == 0) return;
+        if (IERC1155Receiver(to).onERC1155Received(msg.sender, from, id, amount, data)
+            != IERC1155Receiver.onERC1155Received.selector) revert UnsafeRecipient();
+    }
+
+    function _checkBatchReceiver(address from, address to, uint256[] calldata ids, uint256[] calldata amounts, bytes memory data) private {
+        if (to.code.length == 0) return;
+        if (IERC1155Receiver(to).onERC1155BatchReceived(msg.sender, from, ids, amounts, data)
+            != IERC1155Receiver.onERC1155BatchReceived.selector) revert UnsafeRecipient();
     }
 
     function setURI(string calldata newURI) external onlyOwner {
@@ -391,6 +474,11 @@ pragma solidity ^0.8.24;
  *
  * Lifecycle: Open -> Active -> Submitted -> Completed | Cancelled
  *
+ * Funds can never get stuck:
+ * - no work by the deadline: the client takes the escrow back;
+ * - work submitted but not reviewed within REVIEW_PERIOD: the worker is paid.
+ * There is no dispute process, so use it only between parties who accept these rules.
+ *
  * Arc notes:
  * - Escrow held as native USDC (msg.value).
  * - Uses call() for payouts instead of transfer() for Arc compatibility.
@@ -399,6 +487,8 @@ pragma solidity ^0.8.24;
 contract ArcJob {
     enum Status { Open, Active, Submitted, Completed, Cancelled }
 
+    uint256 public constant REVIEW_PERIOD = 7 days;
+
     struct Job {
         address client;
         address worker;
@@ -406,6 +496,7 @@ contract ArcJob {
         string  description;
         uint256 escrowAmount;
         uint256 deadline;
+        uint256 submittedAt;
         Status  status;
     }
 
@@ -424,6 +515,7 @@ contract ArcJob {
     error InvalidStatus();
     error DeadlinePassed();
     error PayoutFailed();
+    error TooEarly();
 
     function createJob(
         string calldata title,
@@ -431,6 +523,7 @@ contract ArcJob {
         uint256 deadline
     ) external payable returns (uint256 jobId) {
         if (msg.value == 0) revert InsufficientEscrow();
+        if (deadline <= block.timestamp) revert DeadlinePassed();
 
         jobId = nextJobId++;
         jobs[jobId] = Job({
@@ -440,6 +533,7 @@ contract ArcJob {
             description:  description,
             escrowAmount: msg.value,
             deadline:     deadline,
+            submittedAt:  0,
             status:       Status.Open
         });
 
@@ -461,7 +555,9 @@ contract ArcJob {
         Job storage job = jobs[jobId];
         if (msg.sender != job.worker)    revert Unauthorized();
         if (job.status != Status.Active) revert InvalidStatus();
-        job.status = Status.Submitted;
+        if (block.timestamp > job.deadline) revert DeadlinePassed();
+        job.status      = Status.Submitted;
+        job.submittedAt = block.timestamp;
         emit JobSubmitted(jobId);
     }
 
@@ -469,7 +565,19 @@ contract ArcJob {
         Job storage job = jobs[jobId];
         if (msg.sender != job.client)        revert Unauthorized();
         if (job.status != Status.Submitted)  revert InvalidStatus();
+        _payWorker(jobId, job);
+    }
 
+    /// @notice Lets the worker collect when the client never reviews the work.
+    function claimAfterReview(uint256 jobId) external {
+        Job storage job = jobs[jobId];
+        if (msg.sender != job.worker)        revert Unauthorized();
+        if (job.status != Status.Submitted)  revert InvalidStatus();
+        if (block.timestamp <= job.submittedAt + REVIEW_PERIOD) revert TooEarly();
+        _payWorker(jobId, job);
+    }
+
+    function _payWorker(uint256 jobId, Job storage job) private {
         uint256 payment  = job.escrowAmount;
         job.status       = Status.Completed;
         job.escrowAmount = 0;
@@ -481,8 +589,9 @@ contract ArcJob {
 
     function cancelJob(uint256 jobId) external {
         Job storage job = jobs[jobId];
-        if (msg.sender != job.client)   revert Unauthorized();
-        if (job.status != Status.Open)  revert InvalidStatus();
+        if (msg.sender != job.client) revert Unauthorized();
+        bool expired = job.status == Status.Active && block.timestamp > job.deadline;
+        if (job.status != Status.Open && !expired) revert InvalidStatus();
 
         uint256 refund   = job.escrowAmount;
         job.status       = Status.Cancelled;

@@ -4,9 +4,8 @@ import Link            from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useState }    from 'react'
 import {
-  LayoutDashboard, Code2, FileCode, CircleDollarSign, Wallet,
-  ArrowLeftRight, Repeat2, Bot, Briefcase, Activity, Search,
-  Wrench, Sparkles, Settings, ChevronLeft, ChevronRight, ShieldCheck,
+  LayoutDashboard, Code2, FileCode, CircleDollarSign, Bot, Search,
+  Sparkles, Settings, ChevronLeft, ChevronRight, ShieldCheck,
   Layers,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'

@@ -99,19 +99,4 @@ contract Simple { uint256 public value = 42; }`
     // 200 or 422 are both acceptable (422 = compilation warning/error)
     expect([200, 422]).toContain(res.status())
   })
-
-  test('SIWE nonce endpoint returns a nonce', async ({ request }) => {
-    const res = await request.get('/api/auth/siwe')
-    expect(res.status()).toBe(200)
-    const data = await res.json() as { nonce: string }
-    expect(data.nonce).toBeDefined()
-    expect(data.nonce.length).toBeGreaterThan(8)
-  })
-
-  test('session endpoint returns unauthenticated without cookie', async ({ request }) => {
-    const res = await request.get('/api/auth/session')
-    expect(res.status()).toBe(200)
-    const data = await res.json() as { authenticated: boolean }
-    expect(data.authenticated).toBe(false)
-  })
 })

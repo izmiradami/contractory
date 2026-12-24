@@ -18,7 +18,7 @@ Write, compile, analyze and deploy Arc-compatible smart contracts — with USDC-
 
 Connect your wallet on Arc mainnet or testnet and you can immediately:
 
-1. **Connect Wallet** with RainbowKit / SIWE
+1. **Connect Wallet** with RainbowKit
 2. **Open Contract Studio** and pick a template
 3. **Create an ERC20** (or NFT, multi-token, agent contract)
 4. **Compile** with the in-browser Solidity compiler
@@ -49,7 +49,7 @@ That flow *is* the product.
 - **Security & Gas panels** — Vulnerability scanning and USDC gas estimation before you deploy.
 - **One-click deploy & verify** — Deploy to Arc mainnet or testnet and verify source on the Arc explorer, paying gas in USDC.
 - **Contract Control Center** — Per-contract overview, ABI, functions, events, and an AI-assisted executive summary, backed by real on-chain and stored data.
-- **Wallet & auth** — Wallet connection via RainbowKit/wagmi with Sign-In With Ethereum (SIWE).
+- **Wallet** — Wallet connection via RainbowKit/wagmi. No account or sign-in is needed.
 
 ## Roadmap
 
@@ -74,7 +74,7 @@ The section below is for **contributors and developers** who want to run Contrac
 
 - **Framework:** Next.js 15 (App Router), React 19, TypeScript
 - **Styling:** Tailwind CSS
-- **Wallet:** wagmi + RainbowKit, viem, SIWE
+- **Wallet:** wagmi + RainbowKit, viem
 - **Editor:** Monaco
 - **Persistence:** Supabase
 - **Chain:** Arc mainnet (`5042`) and Arc Testnet (`5042002`), USDC-native gas
@@ -110,13 +110,14 @@ Create a `.env.local` file in the project root:
 ```bash
 NEXT_PUBLIC_SUPABASE_URL=your-supabase-url
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-key
+SUPABASE_SERVICE_ROLE_KEY=your-supabase-service-role-key
 NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID=your-walletconnect-project-id
 NEXT_PUBLIC_ARC_MAINNET_RPC_URL=https://rpc.mainnet.arc.io
 NEXT_PUBLIC_ARC_TESTNET_RPC_URL=https://rpc.testnet.arc.io
 NEXT_PUBLIC_APP_URL=http://localhost:3000
 ```
 
-All variables are public client-side values. Never commit private keys or secrets to the repository.
+`SUPABASE_SERVICE_ROLE_KEY` is a server secret with full database access. The `NEXT_PUBLIC_` values are public. Never commit private keys or secrets to the repository.
 
 ### Deployment
 

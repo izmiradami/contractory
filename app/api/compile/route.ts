@@ -1,144 +1,41 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { SOURCE_FILE, buildSolcInput } from '@/lib/arc/solc-input'
-import { createLogger }             from '@/packages/logger'
+import { compileContract } from '@/lib/server/compile'
+import { isValidContractName, isValidSource, rateLimit, readJson } from '@/lib/server/rate-limit'
+import { createLogger }    from '@/packages/logger'
 
 const logger = createLogger('compile-api')
 
-// solc must be required at runtime — not imported (ESM/CJS mismatch)
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const solc = require('solc') as {
-  compile: (input: string) => string
-  version: () => string
-}
+export const maxDuration = 30
 
-interface CompileRequest {
-  source:       string
-  contractName: string
-  version?:     string
-  optimize?:    boolean
-  runs?:        number
-}
-
-interface SolcError {
-  severity:       'error' | 'warning' | 'info'
-  formattedMessage: string
-  message:        string
-  errorCode?:     string
-}
-
-interface CompileResult {
-  contractName:    string
-  abi:             unknown[]
-  bytecode:        string
-  deployedBytecode: string
-  metadata:        string
-  compilerVersion: string
-  warnings:        string[]
-  errors:          string[]
-  gasEstimate:     number | null
-}
-
-// ─── POST /api/compile ────────────────────────────────────────
+const failure = (errors: string[], status: number, warnings: string[] = []) =>
+  NextResponse.json({ errors, warnings, abi: [], bytecode: '0x' }, { status })
 
 export async function POST(req: NextRequest) {
+  const limited = rateLimit(req, 'compile', 20)
+  if (limited) return limited
+
+  const body = await readJson(req)
+  if (!body || !isValidSource(body.source) || !isValidContractName(body.contractName)) {
+    return failure(['A contract name and source of at most 200,000 characters are required.'], 400)
+  }
+
   try {
-    const body: CompileRequest = await req.json()
-
-    if (!body.source?.trim() || !body.contractName?.trim()) {
-      return NextResponse.json(
-        { errors: ['source and contractName are required'], warnings: [], abi: [], bytecode: '0x' },
-        { status: 400 }
-      )
-    }
-
-    logger.info('Compile request', { contractName: body.contractName })
-
-    // ── Build solc input ──────────────────────────────────────
-    const input = buildSolcInput(body.source, { enabled: body.optimize, runs: body.runs })
-
-    // ── Compile ───────────────────────────────────────────────
-    const outputRaw = solc.compile(JSON.stringify(input))
-    const output    = JSON.parse(outputRaw) as {
-      errors?: SolcError[]
-      contracts?: Record<string, Record<string, {
-        abi:             unknown[]
-        metadata:        string
-        evm: {
-          bytecode:         { object: string; opcodes: string }
-          deployedBytecode: { object: string }
-          gasEstimates?:    { creation?: { totalCost?: string } }
-        }
-      }>>
-    }
-
-    // ── Extract errors/warnings ───────────────────────────────
-    const allErrors  = output.errors ?? []
-    const errors     = allErrors.filter((e) => e.severity === 'error').map((e) => e.formattedMessage)
-    const warnings   = allErrors.filter((e) => e.severity === 'warning').map((e) => e.formattedMessage)
-
-    // Add Arc-specific warnings
-    if (/\bPREVRANDAO\b/.test(body.source)) {
+    const result   = compileContract(body.source, body.contractName)
+    const warnings = [...result.warnings]
+    const code     = body.source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')
+    if (/\bprevrandao\b/i.test(code)) {
       warnings.push('[Arc] PREVRANDAO always returns 0 on Arc. Use a VRF oracle for randomness.')
     }
-    if (/\bselfdestruct\b/i.test(body.source)) {
+    if (/\bselfdestruct\b/i.test(code)) {
       warnings.push('[Arc] SELFDESTRUCT to address(0)/blocklisted/destructed addresses reverts on Arc.')
     }
-    if (/\b1e18\b|\b10\s*\*\*\s*18\b/.test(body.source)) {
+    if (/\b1e18\b|\b10\s*\*\*\s*18\b/.test(code)) {
       warnings.push('[Arc] Note: native USDC uses 18 decimals; ERC-20 USDC interface uses 6. Never mix them.')
     }
-
-    if (errors.length > 0) {
-      logger.warn('Compile errors', { errors: errors.length, contractName: body.contractName })
-      return NextResponse.json({ errors, warnings, abi: [], bytecode: '0x', deployedBytecode: '0x' }, { status: 422 })
-    }
-
-    // ── Extract contract output ───────────────────────────────
-    const contracts  = output.contracts?.[SOURCE_FILE]
-    if (!contracts) {
-      return NextResponse.json({ errors: ['No contracts found in source'], warnings, abi: [], bytecode: '0x' }, { status: 422 })
-    }
-
-    // Never fall back to another contract: the wrong one could be deployed for real money.
-    const name       = body.contractName
-    const contract   = Object.hasOwn(contracts, name) ? contracts[name] : undefined
-
-    if (!contract) {
-      const available = Object.keys(contracts).join(', ')
-      return NextResponse.json(
-        { errors: [`Contract "${body.contractName}" not found. Available: ${available}`], warnings, abi: [], bytecode: '0x' },
-        { status: 422 }
-      )
-    }
-
-    const bytecode         = '0x' + contract.evm.bytecode.object
-    const deployedBytecode = '0x' + contract.evm.deployedBytecode.object
-    const gasCreation      = contract.evm.gasEstimates?.creation?.totalCost
-    const gasEstimate      = gasCreation ? parseInt(gasCreation, 10) : null
-
-    const result: CompileResult = {
-      contractName:    name,
-      abi:             contract.abi,
-      bytecode,
-      deployedBytecode,
-      metadata:        contract.metadata ?? '',
-      compilerVersion: solc.version(),
-      warnings,
-      errors:          [],
-      gasEstimate,
-    }
-
-    logger.info('Compile success', {
-      contractName: name,
-      abiLength:    contract.abi.length,
-      bytecodeLen:  bytecode.length,
-      warnings:     warnings.length,
-    })
-
-    return NextResponse.json(result)
-
+    if (result.errors.length) return failure(result.errors, 422, warnings)
+    return NextResponse.json({ ...result, warnings })
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'Internal compilation error'
-    logger.error('Compile error', { error: message })
-    return NextResponse.json({ errors: [message], warnings: [], abi: [], bytecode: '0x' }, { status: 500 })
+    logger.error('Compile error', { error: err instanceof Error ? err.message : 'unknown' })
+    return failure(['The compiler failed unexpectedly.'], 500)
   }
 }

@@ -12,7 +12,7 @@ import { truncateAddress }   from '@/lib/utils'
 import { cn }                from '@/lib/utils'
 import {
   Code2, Bot, Layers, Rocket, Coins, ImageIcon, Zap, Activity,
-  Copy, ExternalLink, Sparkles, FileCode, ShieldCheck, Lightbulb,
+  Copy, ExternalLink, Sparkles, FileCode, Lightbulb,
 } from 'lucide-react'
 
 // --- Helpers ---

@@ -20,7 +20,11 @@ import {
 
 // Monaco must load client-side only
 const MonacoEditor = dynamic(
-  () => import('@monaco-editor/react').then((m) => m.Editor),
+  () => import('@monaco-editor/react').then((m) => {
+    // Self-hosted: see scripts/copy-monaco.mjs
+    m.loader.config({ paths: { vs: '/monaco/vs' } })
+    return m.Editor
+  }),
   { ssr: false, loading: () => <EditorSkeleton /> }
 )
 

@@ -1,7 +1,6 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { cn } from '@/lib/utils'
 import { Clock, Sparkles, CheckCircle2, Code2 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 

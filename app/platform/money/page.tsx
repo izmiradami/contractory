@@ -4,7 +4,7 @@ import { useArcBalance } from '@/hooks/blockchain/use-arc-balance'
 import { cn } from '@/lib/utils'
 import {
   ArrowLeftRight, Repeat2, Wallet, Zap, Send,
-  CheckCircle2, Clock, Sparkles, ShieldCheck,
+  CheckCircle2, Clock, Sparkles,
 } from 'lucide-react'
 
 // ---

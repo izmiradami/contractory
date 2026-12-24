@@ -129,7 +129,7 @@ export function useDeploy() {
     } finally { busyRef.current = false }
   }, [setPhase])
 
-  const deploy = useCallback(async (contract: PreparedContract, values: string[], chainId: ArcChainId) => {
+  const deploy = useCallback(async (contract: PreparedContract, values: string[], chainId: ArcChainId, publishSource: boolean) => {
     if (busyRef.current) return
     if (!address) {
       setError({ phase: 'review', message: 'Connect your wallet before deploying.' })
@@ -185,20 +185,20 @@ export function useDeploy() {
       const constructorArgs = contract.inputs.length
         ? encodeAbiParameters(contract.inputs as readonly AbiParameter[], args as never)
         : '0x'
-      const verified = await verifySource({
+      const submitted = publishSource && await verifySource({
         chainId, address: deployed, contractName: contract.contractName,
         compilerVersion: contract.compilerVersion, source: contract.source, constructorArgs,
       })
 
       setPhase('saving')
-      const saved = await contractStore.save({
+      const { saved, verified } = await contractStore.save({
         address:    deployed,
         chainId,
         name:       contract.contractName,
         type:       contract.contractType,
         abi:        contract.abi,
         sourceCode: contract.source,
-        verified,
+        verified:   submitted,
         isFavorite: false,
         tags:       [chainId === ARC_MAINNET_ID ? 'mainnet' : 'testnet'],
         deployedAt: new Date(),
@@ -206,7 +206,7 @@ export function useDeploy() {
         txHash,
         status:     'active',
         metadata:   { compilerVersion: contract.compilerVersion, constructorArgs },
-        health:     verified ? 90 : 72,
+        health:     submitted ? 90 : 72,
       })
 
       setResult({
