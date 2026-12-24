@@ -1,8 +1,8 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
-import { createPublicClient, http }          from 'viem'
-import { arcTestnet }                        from '@/lib/wagmi/config'
+import { useActiveArcNetwork } from '@/hooks/blockchain/use-active-arc-network'
+import { getArcClient } from '@/lib/arc/client'
 
 interface NetworkStatus {
   latestBlock:   bigint | null
@@ -15,10 +15,6 @@ interface NetworkStatus {
   isLoading:     boolean
 }
 
-const client = createPublicClient({
-  chain:     arcTestnet,
-  transport: http(),
-})
 
 // Format gas price to USDC display
 function formatGasUsdc(gasPriceWei: bigint): string {
@@ -30,6 +26,7 @@ function formatGasUsdc(gasPriceWei: bigint): string {
 }
 
 export function useArcNetwork() {
+  const { chainId } = useActiveArcNetwork()
   const [status, setStatus] = useState<NetworkStatus>({
     latestBlock:   null,
     gasPrice:      '~$0.01 USDC',
@@ -42,6 +39,7 @@ export function useArcNetwork() {
   })
 
   const fetch = useCallback(async () => {
+    const client = getArcClient(chainId)
     try {
       const [block, gasPrice] = await Promise.all([
         client.getBlockNumber(),
@@ -67,9 +65,10 @@ export function useArcNetwork() {
         lastUpdated:   new Date(),
       }))
     }
-  }, [])
+  }, [chainId])
 
   useEffect(() => {
+    setStatus((prev) => ({ ...prev, latestBlock: null, isLoading: true }))
     fetch()
     // Poll every 10 seconds
     const id = setInterval(fetch, 10_000)

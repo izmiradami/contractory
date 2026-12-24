@@ -3,6 +3,7 @@
 import { useState }              from 'react'
 import { useRouter }             from 'next/navigation'
 import { HealthRing }            from '@/components/contracts/health-ring'
+import { useActiveArcNetwork } from '@/hooks/blockchain/use-active-arc-network'
 import { useContracts }          from '@/hooks/features/use-contracts'
 import type { StoredContract }   from '@/components/contracts/types'
 import { truncateAddress, formatTimeAgo } from '@/lib/utils'
@@ -77,6 +78,7 @@ function ContractCard({ contract, onClick }: { contract: StoredContract; onClick
 export default function ContractsPage() {
   const router                    = useRouter()
   const { contracts, isLoading, error } = useContracts()
+  const { label }                 = useActiveArcNetwork()
   const [section, setSection]     = useState<NavSection>('all')
   const [query,   setQuery]       = useState('')
 
@@ -145,18 +147,20 @@ export default function ContractsPage() {
           </button>
         </div>
 
+        {error && (
+          <p role="alert" className="rounded-lg border border-status-error/20 bg-status-error/10 px-4 py-2.5 text-sm text-status-error">
+            {error} Contracts saved in this browser are still shown.
+          </p>
+        )}
+
         {isLoading ? (
           <div className="flex-1 flex items-center justify-center">
             <Loader2 size={24} className="animate-spin text-text-tertiary" aria-hidden="true" />
           </div>
-        ) : error ? (
-          <div className="rounded-xl border border-status-error/20 bg-status-error/5 p-6 text-center">
-            <p className="text-sm text-status-error">{error}</p>
-          </div>
         ) : filtered.length === 0 ? (
           <div className="flex-1 flex flex-col items-center justify-center gap-3 rounded-xl border border-border-subtle bg-background-secondary">
             <FileCode size={28} className="text-text-disabled" aria-hidden="true" />
-            <p className="text-sm text-text-tertiary">No contracts found</p>
+            <p className="text-sm text-text-tertiary">No contracts found on {label}</p>
             <button
               onClick={() => router.push('/platform/studio')}
               className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent-hover transition-colors"
@@ -170,7 +174,7 @@ export default function ContractsPage() {
               <ContractCard
                 key={contract.id}
                 contract={contract}
-                onClick={() => router.push(`/platform/contracts/${contract.address}`)}
+                onClick={() => router.push(`/platform/contracts/${contract.address}?chain=${contract.chainId}`)}
               />
             ))}
           </div>

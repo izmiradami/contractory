@@ -32,9 +32,9 @@
 **Symptom**: Transaction submitted but no receipt / timeout.
 
 **Fix**:
-1. Ensure your wallet is on Arc Testnet (Chain ID 72)
+1. Ensure your wallet is on the network selected in the header (Arc 5042, Arc Testnet 5042002)
 2. Ensure you have USDC in your wallet for gas (~$0.01)
-3. Check Arc Testnet status at `https://testnet.arcscan.app`
+3. Check Arc Testnet status at `https://explorer.testnet.arc.io`
 4. Increase gas limit in wallet settings
 
 ## Supabase connection failing

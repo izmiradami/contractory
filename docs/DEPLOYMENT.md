@@ -23,8 +23,8 @@ Required:
 ## Database Setup
 
 1. Open Supabase SQL Editor
-2. Paste contents of `supabase/migrations/001_initial_schema.sql`
-3. Click Run
+2. Run `supabase/migrations/001_initial_schema.sql`
+3. Run `supabase/migrations/002_arc_mainnet.sql` (existing installations need only this one)
 
 This creates: `users`, `contracts`, `agents`, `transactions`, `automations` tables with RLS.
 
@@ -65,11 +65,13 @@ npm run build        # Next.js build
 
 All must pass before deployment.
 
-## Arc Testnet Configuration
+## Arc Networks
 
-The app connects to Arc Testnet by default:
-- Chain ID: 72
-- RPC: `https://rpc.testnet.arc.network`
-- Explorer: `https://testnet.arcscan.app`
+| | Mainnet | Testnet (default) |
+| - | - | - |
+| Chain ID | 5042 | 5042002 |
+| RPC | `https://rpc.mainnet.arc.io` | `https://rpc.testnet.arc.io` |
+| Explorer | `https://explorer.arc.io` | `https://explorer.testnet.arc.io` |
 
-To use a custom RPC, set `NEXT_PUBLIC_ARC_RPC_URL` in `.env.local`.
+Override the RPCs with `NEXT_PUBLIC_ARC_MAINNET_RPC_URL` and `NEXT_PUBLIC_ARC_TESTNET_RPC_URL`.
+The old `NEXT_PUBLIC_ARC_RPC_URL` is no longer read and can be deleted.

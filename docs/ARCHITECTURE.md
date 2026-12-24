@@ -68,7 +68,7 @@ contractory/
 ├── lib/                     # Utilities
 │   ├── store/contract-store  # Supabase persistence
 │   ├── utils/               # truncateAddress, formatTimeAgo, retry
-│   └── wagmi/config.ts      # Arc Testnet chain definition
+│   └── wagmi/config.ts      # Wallet config; chains live in lib/arc/networks.ts
 │
 ├── supabase/
 │   └── migrations/001_initial_schema.sql  # Full DB schema with RLS
@@ -82,7 +82,7 @@ contractory/
 ## Deploy Pipeline
 
 ```
-User clicks "Deploy to Arc Testnet"
+User clicks "Deploy to Arc"
         │
         ▼
 1. POST /api/compile
@@ -98,21 +98,21 @@ User clicks "Deploy to Arc Testnet"
         │
         ▼
 4. walletClient.deployContract()
-   → Arc Testnet TX
+   → Arc TX
         │
         ▼
 5. waitForTransactionReceipt()
    Sub-second confirmation
         │
         ▼
-6. ArcScan Blockscout verify API
+6. Arc explorer Blockscout verify API
         │
         ▼
 7. contractStore.save() → Supabase
         │
         ▼
 8. EventBus.emit('contract.deployed')
-   → Toast + ArcScan link
+   → Toast + Arc explorer link
 ```
 
 ## Arc-Specific Design Decisions

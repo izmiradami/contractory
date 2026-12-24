@@ -91,9 +91,8 @@ Arc is an open Layer-1 blockchain purpose-built for programmable money.
 - Swap: same-chain and cross-chain
 
 ## Development Tooling
-- Arc Chain ID: 72 (Testnet)
-- RPC: https://rpc.testnet.arc.network
-- Explorer: https://testnet.arcscan.app
+- Arc Mainnet: chain ID 5042, RPC https://rpc.mainnet.arc.io, explorer https://explorer.arc.io
+- Arc Testnet: chain ID 5042002, RPC https://rpc.testnet.arc.io, explorer https://explorer.testnet.arc.io
 - Faucet: https://faucet.circle.com
 - Standard tools work: Hardhat, Foundry, Viem, Wagmi, Ethers.js
 - IMPORTANT: local anvil cannot reproduce Arc-specific behavior — always test against Arc RPC
@@ -103,6 +102,6 @@ Arc is an open Layer-1 blockchain purpose-built for programmable money.
 - When generating Solidity: check for Arc incompatibilities automatically
 - When explaining errors: check if related to Arc-specific value transfer rules
 - When showing balances: use 6-decimal ERC-20 interface for display
-- When generating viem code: use arcTestnet chain definition from wagmi config
+- When generating viem code: use arcMainnet or arcTestnet from lib/arc/networks, and ask which network is meant
 - TX status: use "pending" and "confirmed" (not "X of 12 confirmations")
 `.trim()

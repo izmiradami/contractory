@@ -2,6 +2,7 @@
 
 import { Search, Bell, Moon, Sun, Monitor, Command } from 'lucide-react'
 import { ConnectButton } from '@rainbow-me/rainbowkit'
+import { NetworkSwitcher } from '@/components/blockchain/network-switcher'
 import { useTheme }      from '@/components/design-system/theme-provider'
 import { useCommandPalette } from '@/components/layout/command-palette/provider'
 import { cn } from '@/lib/utils'
@@ -73,9 +74,11 @@ export function Header() {
         {/* Divider */}
         <div className="mx-1 h-5 w-px bg-border-subtle" aria-hidden="true" />
 
+        <NetworkSwitcher />
+
         {/* Wallet connect */}
         <ConnectButton.Custom>
-          {({ account, chain, openAccountModal, openChainModal, openConnectModal, mounted }) => {
+          {({ account, openAccountModal, openConnectModal, mounted }) => {
             if (!mounted) return null
 
             if (!account) {
@@ -95,21 +98,6 @@ export function Header() {
 
             return (
               <div className="flex items-center gap-1.5">
-                {/* Chain selector */}
-                {chain && (
-                  <button
-                    onClick={openChainModal}
-                    className={cn(
-                      'flex items-center gap-1.5 rounded-md border border-border-subtle',
-                      'bg-background-tertiary px-2.5 py-1.5 text-sm text-text-secondary',
-                      'hover:border-border-default hover:text-text-primary transition-colors'
-                    )}
-                  >
-                    <span className="h-2 w-2 rounded-full bg-usdc" aria-hidden="true" />
-                    <span className="text-xs font-medium">{chain.name}</span>
-                  </button>
-                )}
-
                 {/* Account button */}
                 <button
                   onClick={openAccountModal}

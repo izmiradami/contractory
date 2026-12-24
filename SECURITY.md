@@ -23,4 +23,4 @@ All credentials belong in environment variables (e.g. Vercel project settings), 
 
 ## Smart contracts
 
-Contracts deployed through Contractory run on Arc Testnet. Always review compatibility and security findings before deploying, and verify deployed contracts on ArcScan.
+Contracts deployed through Contractory run on Arc Testnet or Arc mainnet. Mainnet uses real USDC and the built-in templates have not been audited. Always review compatibility and security findings before deploying, and verify deployed contracts on the Arc explorer.

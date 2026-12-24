@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { SOURCE_FILE, buildSolcInput } from '@/lib/arc/solc-input'
 import { createLogger }             from '@/packages/logger'
 
 const logger = createLogger('compile-api')
@@ -53,23 +54,7 @@ export async function POST(req: NextRequest) {
     logger.info('Compile request', { contractName: body.contractName })
 
     // ── Build solc input ──────────────────────────────────────
-    const input = {
-      language: 'Solidity',
-      sources:  {
-        'Contract.sol': { content: body.source },
-      },
-      settings: {
-        outputSelection: {
-          '*': { '*': ['abi', 'evm.bytecode', 'evm.deployedBytecode', 'metadata', 'evm.gasEstimates'] }
-        },
-        optimizer: {
-          enabled: body.optimize ?? true,
-          runs:    body.runs ?? 200,
-        },
-        // Arc uses Cancun/Osaka-based EVM
-        evmVersion: 'cancun',
-      },
-    }
+    const input = buildSolcInput(body.source, { enabled: body.optimize, runs: body.runs })
 
     // ── Compile ───────────────────────────────────────────────
     const outputRaw = solc.compile(JSON.stringify(input))
@@ -108,14 +93,14 @@ export async function POST(req: NextRequest) {
     }
 
     // ── Extract contract output ───────────────────────────────
-    const contracts  = output.contracts?.['Contract.sol']
+    const contracts  = output.contracts?.[SOURCE_FILE]
     if (!contracts) {
       return NextResponse.json({ errors: ['No contracts found in source'], warnings, abi: [], bytecode: '0x' }, { status: 422 })
     }
 
-    // Use explicitly named contract or first one
-    const name       = body.contractName in contracts ? body.contractName : Object.keys(contracts)[0]
-    const contract   = contracts[name]
+    // Never fall back to another contract: the wrong one could be deployed for real money.
+    const name       = body.contractName
+    const contract   = Object.hasOwn(contracts, name) ? contracts[name] : undefined
 
     if (!contract) {
       const available = Object.keys(contracts).join(', ')

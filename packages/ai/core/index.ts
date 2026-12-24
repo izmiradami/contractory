@@ -66,7 +66,7 @@ export function buildSystemPrompt(task?: AITask, extraContext?: string): string 
     'contract-generate':
       'Generate Arc-compatible Solidity code. Always use USDC-aware patterns. Include comprehensive NatSpec comments. Never use PREVRANDAO for randomness.',
     'code-generate-viem':
-      'Generate viem TypeScript code for Arc. Use the arcTestnet chain definition. Always handle USDC with 6-decimal ERC-20 interface for display.',
+      'Generate viem TypeScript code for Arc. Use the arcMainnet or arcTestnet chain definition. Always handle USDC with 6-decimal ERC-20 interface for display.',
     'code-generate-wagmi':
       'Generate wagmi React hooks for Arc. Include proper TypeScript types. Handle the USDC-native gas model.',
     'tx-debug':

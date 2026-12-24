@@ -1,7 +1,8 @@
 'use client'
 
 import { use, useState, useEffect }       from 'react'
-import { useRouter }                      from 'next/navigation'
+import { useRouter, useSearchParams }     from 'next/navigation'
+import { ARC_TESTNET_ID, arcNetworkLabel, isArcChainId } from '@/lib/arc/networks'
 import { HealthRing }                     from '@/components/contracts/health-ring'
 import { HealthBreakdownCard, computeBreakdown } from '@/components/contracts/health-breakdown'
 import { FunctionStudio }                 from '@/components/contracts/function-studio'
@@ -15,43 +16,10 @@ import { toast }                          from 'sonner'
 import {
   ArrowLeft, CheckCircle2, AlertCircle, Copy, ExternalLink,
   Star, Activity, Fuel, ShieldCheck, Sparkles,
-  Clock, User, Zap, FileCode, BarChart2,
+  Clock, Zap, FileCode, BarChart2,
   Code2,
 } from 'lucide-react'
 import type { AbiItem, StoredContract } from '@/components/contracts/types'
-
-// ---
-
-const DEMO_ABI: AbiItem[] = [
-  { name: 'balanceOf',         type: 'function', stateMutability: 'view',        inputs: [{ name: 'account', type: 'address' }],                                                                           outputs: [{ name: '', type: 'uint256' }] },
-  { name: 'totalSupply',       type: 'function', stateMutability: 'view',        inputs: [],                                                                                                               outputs: [{ name: '', type: 'uint256' }] },
-  { name: 'owner',             type: 'function', stateMutability: 'view',        inputs: [],                                                                                                               outputs: [{ name: '', type: 'address' }] },
-  { name: 'symbol',            type: 'function', stateMutability: 'view',        inputs: [],                                                                                                               outputs: [{ name: '', type: 'string'  }] },
-  { name: 'decimals',          type: 'function', stateMutability: 'view',        inputs: [],                                                                                                               outputs: [{ name: '', type: 'uint8'   }] },
-  { name: 'allowance',         type: 'function', stateMutability: 'view',        inputs: [{ name: 'owner', type: 'address' }, { name: 'spender', type: 'address' }],                                      outputs: [{ name: '', type: 'uint256' }] },
-  { name: 'transfer',          type: 'function', stateMutability: 'nonpayable',  inputs: [{ name: 'to', type: 'address' }, { name: 'amount', type: 'uint256' }],                                          outputs: [{ name: '', type: 'bool'    }] },
-  { name: 'approve',           type: 'function', stateMutability: 'nonpayable',  inputs: [{ name: 'spender', type: 'address' }, { name: 'amount', type: 'uint256' }],                                     outputs: [{ name: '', type: 'bool'    }] },
-  { name: 'mint',              type: 'function', stateMutability: 'nonpayable',  inputs: [{ name: 'to', type: 'address' }, { name: 'amount', type: 'uint256' }],                                          outputs: []                             },
-  { name: 'transferOwnership', type: 'function', stateMutability: 'nonpayable',  inputs: [{ name: 'newOwner', type: 'address' }],                                                                         outputs: []                             },
-  { name: 'Transfer',          type: 'event',    inputs: [{ name: 'from', type: 'address' }, { name: 'to', type: 'address' }, { name: 'value', type: 'uint256' }] },
-  { name: 'Approval',          type: 'event',    inputs: [{ name: 'owner', type: 'address' }, { name: 'spender', type: 'address' }, { name: 'value', type: 'uint256' }] },
-]
-
-const DEMO_EVENTS = [
-  { id: '1', name: 'Transfer', timestamp: new Date(Date.now() - 2 * 60 * 1000),        args: { from: '0x0000...', to: '0x7bbf...', value: '1e18' } },
-  { id: '2', name: 'Approval', timestamp: new Date(Date.now() - 15 * 60 * 1000),       args: { owner: '0x7bbf...', spender: '0x1234...', value: '5e8' } },
-  { id: '3', name: 'Transfer', timestamp: new Date(Date.now() - 2 * 60 * 60 * 1000),   args: { from: '0x0000...', to: '0x7bbf...', value: '5e17' } },
-  { id: '4', name: 'Transfer', timestamp: new Date(Date.now() - 24 * 60 * 60 * 1000),  args: { from: '0x7bbf...', to: '0xabcd...', value: '1e17' } },
-]
-
-const TIMELINE_EVENTS = [
-  { label: 'Deployed',          time: '2 days ago',    icon: Zap,          color: 'text-accent'         },
-  { label: 'Source verified',   time: '2 days ago',    icon: CheckCircle2, color: 'text-usdc'           },
-  { label: 'First Transfer',    time: '1 day ago',     icon: Activity,     color: 'text-interactive'    },
-  { label: 'Ownership checked', time: '20 hours ago',  icon: User,         color: 'text-text-secondary' },
-  { label: 'Approval emitted',  time: '15 min ago',    icon: Activity,     color: 'text-interactive'    },
-  { label: 'Transfer emitted',  time: '2 min ago',     icon: Activity,     color: 'text-interactive'    },
-]
 
 // ---
 
@@ -67,6 +35,8 @@ export default function ContractDetailPage({
 }) {
   const { address } = use(params)
   const router      = useRouter()
+  const chainParam  = Number(useSearchParams().get('chain'))
+  const queryChain  = isArcChainId(chainParam) ? chainParam : undefined
 
   const [contract, setContract] = useState<StoredContract | null>(null)
   const [loadingContract, setLoadingContract] = useState(true)
@@ -74,14 +44,16 @@ export default function ContractDetailPage({
   useEffect(() => {
     let active = true
     setLoadingContract(true)
-    contractStore.getByAddress(address)
+    contractStore.getByAddress(address, queryChain)
       .then((c) => { if (active) setContract(c) })
       .catch(() => { if (active) setContract(null) })
       .finally(() => { if (active) setLoadingContract(false) })
     return () => { active = false }
-  }, [address])
+  }, [address, queryChain])
 
-  const { events: liveEvents } = useContractEvents(contract?.address)
+  const chainId = isArcChainId(contract?.chainId) ? contract.chainId : ARC_TESTNET_ID
+  const networkLabel = arcNetworkLabel(chainId)
+  const { events: liveEvents } = useContractEvents(contract?.address, chainId)
 
   const [detailTab,  setDetailTab]  = useState<DetailTab>('overview')
   const [rightTab,   setRightTab]   = useState<RightTab>('ai')
@@ -118,7 +90,7 @@ export default function ContractDetailPage({
     )
   }
 
-  const findings  = generateFindings(contract.type, contract.verified, contract.health, contract.address)
+  const findings  = generateFindings(contract.type, contract.verified, contract.health, contract.address, chainId)
   const realAbi: AbiItem[] = contract.abi ?? []
 
   const handleCopy = async () => {
@@ -161,13 +133,13 @@ export default function ContractDetailPage({
             <Star size={15} fill={contract.isFavorite ? 'currentColor' : 'none'} className={contract.isFavorite ? 'text-status-warning' : ''} aria-hidden="true" />
           </button>
           <a
-            href={explorerAddressUrl(contract.address)}
+            href={explorerAddressUrl(contract.address, chainId)}
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center gap-1.5 rounded-md border border-border-subtle bg-background-secondary px-3 py-1.5 text-xs text-text-secondary hover:border-border-default hover:text-text-primary transition-colors"
           >
             <ExternalLink size={13} aria-hidden="true" />
-            ArcScan
+            Explorer
           </a>
         </div>
       </div>
@@ -214,6 +186,7 @@ export default function ContractDetailPage({
 
           {/* --- */}
           <AiExecutiveSummary
+            networkLabel={networkLabel}
             contractName={contract.name}
             contractAddress={contract.address}
             contractType={contract.type}
@@ -251,7 +224,7 @@ export default function ContractDetailPage({
                     <p className="text-2xs font-semibold uppercase tracking-wider text-text-disabled mb-3">Contract Info</p>
                     {[
                       ['Address',  <code key="a" className="text-xs font-mono text-text-secondary">{truncateAddress(contract.address, 6)}</code>],
-                      ['Network',  <span key="n" className="text-xs text-text-primary">Arc Testnet (5042002)</span>],
+                      ['Network',  <span key="n" className="text-xs text-text-primary">{networkLabel} ({chainId})</span>],
                       ['Status',   <span key="s" className={cn('text-xs capitalize', contract.status === 'active' ? 'text-usdc' : 'text-text-tertiary')}>{contract.status}</span>],
                       ['Deployed', <span key="d" className="text-xs text-text-primary">{formatTimeAgo(contract.deployedAt)}</span>],
                       ['Deployer', <code key="dep" className="text-xs font-mono text-text-secondary">{truncateAddress(contract.deployer, 4)}</code>],
@@ -298,6 +271,7 @@ export default function ContractDetailPage({
               {/* Function Studio */}
               {detailTab === 'functions' && (
                 <FunctionStudio
+                  chainId={chainId}
                   abi={realAbi}
                   address={contract.address}
                   onExplain={handleExplain}
@@ -381,7 +355,7 @@ export default function ContractDetailPage({
                 <div className="relative">
                   <div className="absolute left-[22px] top-3 bottom-3 w-px bg-border-subtle" aria-hidden="true" />
                   <div className="space-y-4">
-                    {[{ label: 'Deployed to Arc Testnet', time: formatTimeAgo(contract.deployedAt), icon: Zap, color: 'text-accent' }, ...(contract.verified ? [{ label: 'Source verified on ArcScan', time: formatTimeAgo(contract.deployedAt), icon: CheckCircle2, color: 'text-usdc' }] : [])].map(({ label, time, icon: Icon, color }, i) => (
+                    {[{ label: `Deployed to ${networkLabel}`, time: formatTimeAgo(contract.deployedAt), icon: Zap, color: 'text-accent' }, ...(contract.verified ? [{ label: 'Source verified on the explorer', time: formatTimeAgo(contract.deployedAt), icon: CheckCircle2, color: 'text-usdc' }] : [])].map(({ label, time, icon: Icon, color }, i) => (
                       <div key={i} className="flex items-start gap-4">
                         <div className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-background-elevated border border-border-subtle z-10', color)}>
                           <Icon size={16} aria-hidden="true" />

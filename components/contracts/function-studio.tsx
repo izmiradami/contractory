@@ -2,6 +2,7 @@
 
 import { useState }  from 'react'
 import { toast }     from 'sonner'
+import { getArcChain, type ArcChainId } from '@/lib/arc/networks'
 import { cn }        from '@/lib/utils'
 import {
   ChevronDown, Play, Eye, Sparkles, Copy,
@@ -12,12 +13,13 @@ import type { AbiItem } from './types'
 interface FunctionStudioProps {
   abi:        AbiItem[]
   address:    string
+  chainId:    ArcChainId
   onExplain:  (name: string) => void
 }
 
 type CodeTarget = 'viem' | 'ethers' | 'curl'
 
-function generateCode(fn: AbiItem, address: string, target: CodeTarget): string {
+function generateCode(fn: AbiItem, address: string, target: CodeTarget, chainId: ArcChainId): string {
   const name   = fn.name ?? 'unknown'
   const isRead = fn.stateMutability === 'view' || fn.stateMutability === 'pure'
   const inputs = fn.inputs ?? []
@@ -49,7 +51,7 @@ await tx.wait()`
 
     case 'curl':
       return isRead
-        ? `curl -X POST https://rpc.testnet.arc.network \\
+        ? `curl -X POST ${getArcChain(chainId).rpcUrls.default.http[0]} \\
   -H "Content-Type: application/json" \\
   -d '{"jsonrpc":"2.0","method":"eth_call","params":[{"to":"${address}","data":"0x..."},"latest"],"id":1}'`
         : `# Write functions require a signed transaction — use viem or ethers.js`
@@ -57,10 +59,11 @@ await tx.wait()`
 }
 
 function FunctionCard({
-  fn, address, onExplain,
+  fn, address, chainId, onExplain,
 }: {
   fn:        AbiItem
   address:   string
+  chainId:   ArcChainId
   onExplain: (name: string) => void
 }) {
   const [open,       setOpen]       = useState(false)
@@ -72,7 +75,7 @@ function FunctionCard({
   const outputs = fn.outputs ?? []
 
   const handleCopyCode = () => {
-    const code = generateCode(fn, address, codeTarget)
+    const code = generateCode(fn, address, codeTarget, chainId)
     navigator.clipboard.writeText(code)
     toast.success(`${codeTarget} code copied`)
   }
@@ -201,7 +204,7 @@ function FunctionCard({
                 </button>
               </div>
               <pre className="rounded-lg bg-background-primary border border-border-subtle p-2.5 text-2xs font-mono text-text-secondary overflow-x-auto scrollbar-hide whitespace-pre-wrap">
-                {generateCode(fn, address, codeTarget)}
+                {generateCode(fn, address, codeTarget, chainId)}
               </pre>
             </div>
           )}
@@ -211,7 +214,7 @@ function FunctionCard({
   )
 }
 
-export function FunctionStudio({ abi, address, onExplain }: FunctionStudioProps) {
+export function FunctionStudio({ abi, address, chainId, onExplain }: FunctionStudioProps) {
   const [tab, setTab] = useState<'read' | 'write' | 'events'>('read')
 
   const readFns  = abi.filter((f) => f.type === 'function' && (f.stateMutability === 'view' || f.stateMutability === 'pure'))
@@ -248,7 +251,7 @@ export function FunctionStudio({ abi, address, onExplain }: FunctionStudioProps)
           <p className="text-xs text-text-tertiary py-4 text-center">No {tab} functions</p>
         ) : (
           displayed.map((fn, i) => (
-            <FunctionCard key={i} fn={fn} address={address} onExplain={onExplain} />
+            <FunctionCard key={i} fn={fn} address={address} chainId={chainId} onExplain={onExplain} />
           ))
         )}
       </div>

@@ -160,9 +160,9 @@ describe('formatTimeAgo', () => {
 })
 
 describe('explorerAddressUrl', () => {
-  it('builds correct ArcScan URLs', () => {
+  it('builds explorer URLs for each network', () => {
     const addr = '0x7bbf9bb16dd79ad51a97275d3ea62ace4d7db18f'
-    const url  = explorerAddressUrl(addr)
-    expect(url).toBe(`https://testnet.arcscan.app/address/${addr}`)
+    expect(explorerAddressUrl(addr, 5042)).toBe(`https://explorer.arc.io/address/${addr}`)
+    expect(explorerAddressUrl(addr, 5042002)).toBe(`https://explorer.testnet.arc.io/address/${addr}`)
   })
 })

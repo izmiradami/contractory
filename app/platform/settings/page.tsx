@@ -137,31 +137,6 @@ function RpcSection() {
   const { settings, updateBlockchain } = useSettingsStore()
   return (
     <div>
-      <SettingRow label="Custom RPC URL" description="Override the default Arc Testnet RPC endpoint">
-        <input
-          type="url"
-          placeholder="https://rpc.testnet.arc.network"
-          value={settings.blockchain.customRpcUrl ?? ''}
-          onChange={(e) => updateBlockchain({ customRpcUrl: e.target.value || null })}
-          className={cn(
-            'w-64 rounded-md border border-border-subtle bg-background-tertiary',
-            'px-3 py-1.5 text-sm text-text-primary placeholder:text-text-disabled',
-            'focus:outline-none focus:ring-2 focus:ring-accent hover:border-border-default'
-          )}
-        />
-      </SettingRow>
-      <SettingRow label="Block Explorer URL" description="Used for tx and address links">
-        <input
-          type="url"
-          value={settings.blockchain.explorerUrl}
-          onChange={(e) => updateBlockchain({ explorerUrl: e.target.value })}
-          className={cn(
-            'w-64 rounded-md border border-border-subtle bg-background-tertiary',
-            'px-3 py-1.5 text-sm text-text-primary',
-            'focus:outline-none focus:ring-2 focus:ring-accent hover:border-border-default'
-          )}
-        />
-      </SettingRow>
       <SettingRow label="Gas Display" description="How to display gas costs">
         <Select
           value={settings.blockchain.gasDisplay}

@@ -5,6 +5,23 @@ All notable changes to Contractory are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - Unreleased
+
+### Added
+- Arc mainnet (chain id 5042) next to Arc Testnet, with a network switch in the header. Testnet stays the default.
+- A review step before every deployment: constructor values are shown and editable, and mainnet needs explicit confirmation.
+
+### Changed
+- New official Arc RPC and explorer hosts. `NEXT_PUBLIC_ARC_RPC_URL` is replaced by `NEXT_PUBLIC_ARC_MAINNET_RPC_URL` and `NEXT_PUBLIC_ARC_TESTNET_RPC_URL`.
+- Contracts are listed per network. Run migration `002_arc_mainnet.sql`.
+
+### Fixed
+- A failed database write no longer hides a deployed contract: it is kept in the browser and the failure is shown.
+- "Verified" is shown only after the explorer confirms it, not when source is merely submitted.
+- Deployments that would revert, or that the wallet cannot pay for, stop before any gas is spent.
+- The compiler no longer silently substitutes another contract from the same file.
+- The agent builder no longer claims an on-chain registration that never happened.
+
 ## [1.0.0] - 2026-06-27
 
 First public release of Contractory — the open-source Developer OS for the Arc blockchain.

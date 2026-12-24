@@ -3,7 +3,7 @@
 import { useAccount }    from 'wagmi'
 import { WalletStatus } from '@/components/blockchain/wallet-status'
 import { EmptyState }   from '@/components/shared/empty-state'
-import { Activity, ShieldCheck } from 'lucide-react'
+import { Activity } from 'lucide-react'
 
 function StatBox({ label, value }: { label: string; value: string | number }) {
   return (
@@ -46,7 +46,7 @@ export default function ProfilePage() {
           <p className="font-mono text-base font-medium text-text-primary">
             {address ? `${address.slice(0, 8)}...${address.slice(-6)}` : '·'}
           </p>
-          <p className="text-sm text-text-tertiary">Arc Testnet Developer</p>
+          <p className="text-sm text-text-tertiary">Arc Developer</p>
         </div>
       </div>
 

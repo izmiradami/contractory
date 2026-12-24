@@ -9,7 +9,7 @@ export default function ExplorerPage() {
       eyebrow="Developer Tools"
       title="Explorer"
       heroTitle="A native Arc explorer, inside Contractory"
-      heroDescription="Browse blocks, transactions and contracts on Arc Testnet without leaving your workspace. Explorer will surface the data you care about as a developer — deployments, verifications and contract activity."
+      heroDescription="Browse blocks, transactions and contracts on Arc without leaving your workspace. Explorer will surface the data you care about as a developer — deployments, verifications and contract activity."
       features={[
         { icon: Boxes,    title: 'Block & Tx Browser', desc: 'Inspect Arc blocks and transactions with developer-friendly decoding.', status: 'Awaiting Arc indexer' },
         { icon: Receipt,  title: 'Contract Lookup',    desc: 'Search any deployed contract and view its ABI, source and events.',     status: 'Planned for v1.1' },
@@ -17,7 +17,7 @@ export default function ExplorerPage() {
       ]}
       availableToday={[
         'View your own deployed contracts in the Contracts page',
-        'Open any contract on ArcScan directly from Contractory',
+        'Open any contract on the Arc explorer directly from Contractory',
       ]}
     />
   )

@@ -16,15 +16,15 @@ Write, compile, analyze and deploy Arc-compatible smart contracts — with USDC-
 
 ### → [Open the app at contractory.xyz](https://contractory.xyz)
 
-Connect your Arc Testnet wallet and you can immediately:
+Connect your wallet on Arc mainnet or testnet and you can immediately:
 
 1. **Connect Wallet** with RainbowKit / SIWE
 2. **Open Contract Studio** and pick a template
 3. **Create an ERC20** (or NFT, multi-token, agent contract)
 4. **Compile** with the in-browser Solidity compiler
 5. **Analyze** with the Arc Compatibility Analyzer (aim for 100/100)
-6. **Deploy** to Arc Testnet, paying gas in USDC
-7. **Verify** the source on ArcScan
+6. **Deploy** to Arc mainnet or testnet, paying gas in USDC
+7. **Verify** the source on the Arc explorer
 8. **Manage** everything in the Contract Control Center
 
 That flow *is* the product.
@@ -47,7 +47,7 @@ That flow *is* the product.
 - **Contract Studio** — A Monaco-based editor with import-free, Arc-compatible templates (ERC20, ERC721, ERC1155, ERC-8004, ERC-8183), real Solidity compilation, and an in-editor deploy wizard.
 - **Arc Compatibility Analyzer** — Static checks for Arc-specific concerns (USDC-native gas, no PREVRANDAO, no forbidden SELFDESTRUCT, safe value transfers) with a 0–100 compatibility score.
 - **Security & Gas panels** — Vulnerability scanning and USDC gas estimation before you deploy.
-- **One-click deploy & verify** — Deploy to Arc Testnet and verify source on ArcScan, paying gas in USDC.
+- **One-click deploy & verify** — Deploy to Arc mainnet or testnet and verify source on the Arc explorer, paying gas in USDC.
 - **Contract Control Center** — Per-contract overview, ABI, functions, events, and an AI-assisted executive summary, backed by real on-chain and stored data.
 - **Wallet & auth** — Wallet connection via RainbowKit/wagmi with Sign-In With Ethereum (SIWE).
 
@@ -77,12 +77,12 @@ The section below is for **contributors and developers** who want to run Contrac
 - **Wallet:** wagmi + RainbowKit, viem, SIWE
 - **Editor:** Monaco
 - **Persistence:** Supabase
-- **Chain:** Arc Testnet (Chain ID `5042002`, USDC-native gas)
+- **Chain:** Arc mainnet (`5042`) and Arc Testnet (`5042002`), USDC-native gas
 
 ### Prerequisites
 
 - Node.js 18.18 or later
-- An Arc Testnet wallet (e.g. Rabby or MetaMask) with test USDC for gas
+- An EVM wallet (e.g. Rabby or MetaMask) with USDC on Arc, or test USDC on Arc Testnet, for gas
 
 ### Installation
 
@@ -111,7 +111,8 @@ Create a `.env.local` file in the project root:
 NEXT_PUBLIC_SUPABASE_URL=your-supabase-url
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-key
 NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID=your-walletconnect-project-id
-NEXT_PUBLIC_ARC_RPC_URL=https://rpc.testnet.arc.network
+NEXT_PUBLIC_ARC_MAINNET_RPC_URL=https://rpc.mainnet.arc.io
+NEXT_PUBLIC_ARC_TESTNET_RPC_URL=https://rpc.testnet.arc.io
 NEXT_PUBLIC_APP_URL=http://localhost:3000
 ```
 

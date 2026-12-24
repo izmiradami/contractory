@@ -26,8 +26,6 @@ export interface ContractorySettings {
 
   // Blockchain
   blockchain: {
-    customRpcUrl:    string | null   // null = use default Arc Testnet
-    explorerUrl:     string
     gasDisplay:      GasDisplay      // Always default to 'usdc' on Arc
     confirmBeforeSend: boolean
     showTestnets:    boolean
@@ -84,8 +82,6 @@ export const defaultSettings: ContractorySettings = {
   },
   locale: 'en',
   blockchain: {
-    customRpcUrl:      null,
-    explorerUrl:       'https://testnet.arcscan.app',
     gasDisplay:        'usdc',       // Arc-native default
     confirmBeforeSend: true,
     showTestnets:      true,

@@ -103,7 +103,7 @@ export interface BlockchainAdapter {
 
 class BlockchainProviderRegistry {
   private adapters = new Map<number, BlockchainAdapter>()
-  private defaultChainId: number = 72  // Arc Testnet
+  private defaultChainId: number = 5042002  // Arc Testnet
 
   register(adapter: BlockchainAdapter): void {
     this.adapters.set(adapter.chainId, adapter)

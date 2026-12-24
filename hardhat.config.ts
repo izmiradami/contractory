@@ -19,9 +19,15 @@ const config: HardhatUserConfig = {
     },
     // Arc Testnet
     arcTestnet: {
-      url: process.env.NEXT_PUBLIC_ARC_RPC_URL ?? 'https://rpc.testnet.arc.network',
+      url: process.env.NEXT_PUBLIC_ARC_TESTNET_RPC_URL ?? 'https://rpc.testnet.arc.io',
       accounts: process.env.DEPLOYER_PRIVATE_KEY ? [process.env.DEPLOYER_PRIVATE_KEY] : [],
-      chainId: 72,
+      chainId: 5042002,
+      gasPrice: 'auto',
+    },
+    arcMainnet: {
+      url: process.env.NEXT_PUBLIC_ARC_MAINNET_RPC_URL ?? 'https://rpc.mainnet.arc.io',
+      accounts: process.env.DEPLOYER_PRIVATE_KEY ? [process.env.DEPLOYER_PRIVATE_KEY] : [],
+      chainId: 5042,
       gasPrice: 'auto',
     },
   },

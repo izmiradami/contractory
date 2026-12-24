@@ -3,6 +3,8 @@
 import { useAccount }        from 'wagmi'
 import { useRouter }         from 'next/navigation'
 import { useEffect, useState } from 'react'
+import { useActiveArcNetwork } from '@/hooks/blockchain/use-active-arc-network'
+import { arcExplorerUrl } from '@/lib/arc/networks'
 import { useArcNetwork }     from '@/hooks/blockchain/use-arc-network'
 import { useArcBalance }     from '@/hooks/blockchain/use-arc-balance'
 import { useContracts }      from '@/hooks/features/use-contracts'
@@ -104,7 +106,8 @@ function QuickActions() {
 // --- Wallet Card ---
 
 function WalletCard() {
-  const { address, isConnected, chain } = useAccount()
+  const { address, isConnected } = useAccount()
+  const { chainId, label, isWrongWallet } = useActiveArcNetwork()
   const { formatted, isLoading }        = useArcBalance()
   if (!isConnected) return null
   return (
@@ -120,7 +123,7 @@ function WalletCard() {
               <p className="text-sm font-medium text-text-primary font-mono">
                 {address ? truncateAddress(address, 5) : '-'}
               </p>
-              <p className="text-xs text-text-tertiary">{chain?.name ?? 'Arc Testnet'}</p>
+              <p className="text-xs text-text-tertiary">{isWrongWallet ? 'Wallet is on another network' : label}</p>
             </div>
           </div>
         </div>
@@ -128,7 +131,7 @@ function WalletCard() {
           <button aria-label="Copy address" onClick={() => address && navigator.clipboard.writeText(address)} className="flex h-7 w-7 items-center justify-center rounded-md text-text-tertiary hover:bg-background-tertiary hover:text-text-secondary transition-colors">
             <Copy size={13} aria-hidden="true" />
           </button>
-          <a href={address ? `https://testnet.arcscan.app/address/${address}` : 'https://testnet.arcscan.app'} target="_blank" rel="noopener noreferrer" aria-label="View on explorer" className="flex h-7 w-7 items-center justify-center rounded-md text-text-tertiary hover:bg-background-tertiary hover:text-text-secondary transition-colors">
+          <a href={arcExplorerUrl(chainId, address ? `address/${address}` : '')} target="_blank" rel="noopener noreferrer" aria-label="View on explorer" className="flex h-7 w-7 items-center justify-center rounded-md text-text-tertiary hover:bg-background-tertiary hover:text-text-secondary transition-colors">
             <ExternalLink size={13} aria-hidden="true" />
           </a>
         </div>
@@ -138,7 +141,7 @@ function WalletCard() {
         <p className={cn('text-2xl font-semibold tabular text-usdc', isLoading && 'opacity-50')}>
           {isLoading ? '...' : formatted}
         </p>
-        <p className="text-xs text-text-tertiary mt-1">Arc Testnet - ERC-20</p>
+        <p className="text-xs text-text-tertiary mt-1">{label}</p>
       </div>
     </div>
   )
@@ -185,7 +188,7 @@ function RecentContracts() {
           {contracts.slice(0, 5).map((contract) => (
             <button
               key={contract.id}
-              onClick={() => router.push(`/platform/contracts/${contract.address}`)}
+              onClick={() => router.push(`/platform/contracts/${contract.address}?chain=${contract.chainId}`)}
               className="flex w-full items-center justify-between px-5 py-3.5 text-left hover:bg-background-tertiary transition-colors"
             >
               <div className="flex items-center gap-3 min-w-0">
@@ -214,6 +217,7 @@ function RecentContracts() {
 // --- Network Card ---
 
 function NetworkCard() {
+  const { chainId, label } = useActiveArcNetwork()
   const { latestBlock, gasPrice, finality, rpcStatus, networkStatus, isLoading } = useArcNetwork()
   const rows = [
     { label: 'Status',       value: networkStatus === 'healthy' ? 'Healthy' : networkStatus, status: networkStatus },
@@ -226,8 +230,8 @@ function NetworkCard() {
     <div className="rounded-xl border border-border-subtle bg-background-secondary overflow-hidden">
       <div className="border-b border-border-subtle px-4 py-3.5 flex items-center justify-between">
         <div>
-          <p className="text-sm font-medium text-text-primary">Arc Testnet</p>
-          <p className="text-2xs text-text-tertiary mt-0.5">Chain ID 5042002</p>
+          <p className="text-sm font-medium text-text-primary">{label}</p>
+          <p className="text-2xs text-text-tertiary mt-0.5">Chain ID {chainId}</p>
         </div>
         <StatusDot status={networkStatus} />
       </div>
@@ -243,8 +247,8 @@ function NetworkCard() {
         ))}
       </div>
       <div className="border-t border-border-subtle px-4 py-3">
-        <a href="https://testnet.arcscan.app" target="_blank" rel="noopener noreferrer" className="text-xs text-interactive hover:text-interactive-hover transition-colors">
-          Open ArcScan
+        <a href={arcExplorerUrl(chainId)} target="_blank" rel="noopener noreferrer" className="text-xs text-interactive hover:text-interactive-hover transition-colors">
+          Open explorer
         </a>
       </div>
     </div>
@@ -254,8 +258,8 @@ function NetworkCard() {
 // --- Developer Tips (auto-rotating, static) ---
 
 const DEV_TIPS = [
-  { title: 'Use the ERC20 template', desc: 'Start from an audited, Arc-ready ERC20 in Contract Studio.' },
-  { title: 'Verify every deployment', desc: 'Verified contracts build trust and unlock ArcScan source view.' },
+  { title: 'Use the ERC20 template', desc: 'Start from an Arc-ready ERC20 in Contract Studio, then review it yourself.' },
+  { title: 'Verify every deployment', desc: 'Verified contracts build trust and show their source on the explorer.' },
   { title: 'Review compatibility first', desc: 'Aim for 100/100 on the Arc Analyzer before you deploy.' },
   { title: 'Gas is paid in USDC', desc: 'No volatile gas token · costs stay predictable at ~$0.01 / tx.' },
 ]
