@@ -13,6 +13,8 @@ import type {
 
 export const ARC_CHAIN_ID = 5042002  // Arc Testnet chain ID
 
+// Testnet addresses. Only USDC, Multicall3, Permit2 and CREATE2 are network-independent;
+// check the others against Circle's docs before using them on mainnet.
 export const ARC_CONTRACTS = {
   // Native USDC â€” ERC-20 interface for the native gas token
   USDC:                   '0x3600000000000000000000000000000000000000',
@@ -222,8 +224,8 @@ export const arcAdapter: BlockchainAdapter = {
     usdPrice:       1,   // USDC = $1
   },
 
-  rpcUrls:    ['https://rpc.testnet.arc.network'],
-  explorerUrl: 'https://testnet.arcscan.app',
+  rpcUrls:    ['https://rpc.testnet.arc.io'],
+  explorerUrl: 'https://explorer.testnet.arc.io',
   faucetUrl:   'https://faucet.circle.com',
   testnet:     true,
   cctpDomain:  ARC_CCTP_DOMAIN,

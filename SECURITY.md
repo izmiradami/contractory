@@ -11,7 +11,7 @@ Please include a description of the issue, steps to reproduce, and the potential
 
 ## Handling secrets
 
-Contractory is a client-side application. All environment variables prefixed with `NEXT_PUBLIC_` are exposed to the browser by design and must contain only public values (public RPC URLs, public Supabase anon keys, WalletConnect project IDs).
+All environment variables prefixed with `NEXT_PUBLIC_` are exposed to the browser by design and must contain only public values (public RPC URLs, public Supabase anon keys, WalletConnect project IDs).
 
 **Never** commit or expose:
 
@@ -21,6 +21,14 @@ Contractory is a client-side application. All environment variables prefixed wit
 
 All credentials belong in environment variables (e.g. Vercel project settings), never in source code or the repository. A leaked private key can result in irreversible loss of funds.
 
+## How writes are protected
+
+- The public Supabase key can only read the contract list. It cannot write, and it cannot read source code.
+- Deployments are recorded by `/api/contracts`. The server reads the owner and address from the chain and accepts a name, ABI and source only if they compile to the deployed bytecode.
+- `SUPABASE_SERVICE_ROLE_KEY` exists only on the server. If it leaks, rotate it in Supabase immediately.
+- API routes limit request size and rate. The rate limit is per server instance, so use a platform firewall for sustained abuse.
+- Scripts load only from our own domain, and browser requests are restricted to a fixed list of services.
+
 ## Smart contracts
 
-Contracts deployed through Contractory run on Arc Testnet. Always review compatibility and security findings before deploying, and verify deployed contracts on ArcScan.
+Contracts deployed through Contractory run on Arc Testnet or Arc mainnet. Mainnet uses real USDC and the built-in templates have not been audited. Always review compatibility and security findings before deploying, and verify deployed contracts on the Arc explorer.

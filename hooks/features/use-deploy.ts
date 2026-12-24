@@ -1,349 +1,237 @@
 'use client'
 
-import { useState, useCallback }        from 'react'
-import { useAccount, useWalletClient }  from 'wagmi'
-import { createPublicClient, http }     from 'viem'
-import { arcTestnet }                   from '@/lib/wagmi/config'
-import { contractStore }                from '@/lib/store/contract-store'
-import { eventBus }                     from '@/packages/event-bus'
-import { createLogger }                 from '@/packages/logger'
+import { useCallback, useRef, useState } from 'react'
+import { useAccount, useConfig }         from 'wagmi'
+import { getWalletClient, switchChain }  from 'wagmi/actions'
+import {
+  BaseError, WaitForTransactionReceiptTimeoutError, encodeAbiParameters, encodeDeployData, type Abi, type AbiParameter,
+} from 'viem'
+import { getArcClient }  from '@/lib/arc/client'
+import { ARC_MAINNET_ID, arcNetworkLabel, getArcChain, type ArcChainId } from '@/lib/arc/networks'
+import { getConstructorInputs, parseConstructorArgs } from '@/lib/arc/constructor-args'
+import { contractStore, type SaveResult } from '@/lib/store/contract-store'
+import { eventBus }      from '@/packages/event-bus'
+import { createLogger }  from '@/packages/logger'
 import { arcUsdc, analyzeArcCompatibility } from '@/packages/blockchain/providers/arc'
-import type { ContractType }            from '@/components/contracts/types'
+import type { AbiItem, AbiParam, ContractType } from '@/components/contracts/types'
 
-const logger       = createLogger('deploy')
-const publicClient = createPublicClient({ chain: arcTestnet, transport: http() })
-
-// ---
+const logger = createLogger('deploy')
 
 export type DeployPhase =
-  | 'idle'
-  | 'compiling'
-  | 'analyzing'
-  | 'estimating'
-  | 'deploying'
-  | 'confirming'
-  | 'verifying'
-  | 'saving'
-  | 'done'
-  | 'error'
+  | 'idle' | 'compiling' | 'analyzing' | 'review' | 'estimating' | 'deploying'
+  | 'confirming' | 'verifying' | 'saving' | 'done' | 'error'
+
+export interface PreparedContract {
+  contractName:    string
+  contractType:    ContractType
+  source:          string
+  abi:             AbiItem[]
+  bytecode:        `0x${string}`
+  compilerVersion: string
+  inputs:          AbiParam[]
+}
 
 export interface DeployResult {
-  address:         `0x${string}`
-  txHash:          `0x${string}`
-  gasUsed:         string
-  verified:        boolean
-  blockNumber:     bigint
-  abi:             unknown[]
-  compilerVersion: string
+  address:  `0x${string}`
+  txHash:   `0x${string}`
+  chainId:  ArcChainId
+  gasCost:  string
+  verified: boolean
+  saved:    SaveResult
 }
 
 export interface DeployError {
   phase:   DeployPhase
   message: string
   detail?: string
+  txHash?: `0x${string}`
+  chainId?: ArcChainId
 }
 
-// ---
+const usdc = (native: bigint) => arcUsdc.format(arcUsdc.toErc20(native))
 
-async function compileSource(
-  source: string,
-  contractName: string,
-): Promise<{ abi: unknown[]; bytecode: `0x${string}`; compilerVersion: string; warnings: string[] }> {
-  const res = await fetch('/api/compile', {
+function describe(err: unknown): string {
+  if (err instanceof BaseError) return err.shortMessage
+  return err instanceof Error ? err.message : 'Deployment failed'
+}
+
+async function compileSource(source: string, contractName: string) {
+  const res  = await fetch('/api/compile', {
     method:  'POST',
     headers: { 'Content-Type': 'application/json' },
-    body:    JSON.stringify({ source, contractName, optimize: true, runs: 200 }),
+    body:    JSON.stringify({ source, contractName }),
   })
-
   const data = await res.json() as {
-    abi?:             unknown[]
-    bytecode?:        string
-    compilerVersion?: string
-    warnings?:        string[]
-    errors?:          string[]
+    abi?: AbiItem[]; bytecode?: `0x${string}`; compilerVersion?: string; warnings?: string[]; errors?: string[]
   }
-
-  if (!res.ok || (data.errors && data.errors.length > 0)) {
-    const msg = data.errors?.[0] ?? 'Compilation failed'
-    throw new Error(msg)
+  if (!res.ok || data.errors?.length) throw new Error(data.errors?.[0] ?? 'Compilation failed')
+  if (!data.bytecode || data.bytecode === '0x') {
+    throw new Error('Compilation produced empty bytecode. Abstract contracts and interfaces cannot be deployed.')
   }
-
   return {
-    abi:             data.abi ?? [],
-    bytecode:        (data.bytecode ?? '0x') as `0x${string}`,
-    compilerVersion: data.compilerVersion ?? 'unknown',
-    warnings:        data.warnings ?? [],
+    abi: data.abi ?? [], bytecode: data.bytecode,
+    compilerVersion: data.compilerVersion ?? 'unknown', warnings: data.warnings ?? [],
   }
 }
 
-// ---
-// ArcScan uses Blockscout-compatible verification API
-
-async function verifyOnArcScan(params: {
-  address:        string
-  contractName:   string
-  compilerVersion: string
-  source:         string
-  optimized:      boolean
-  runs:           number
-}): Promise<boolean> {
+async function verifySource(body: Record<string, unknown>): Promise<boolean> {
   try {
-    const ARCSCAN_API = 'https://testnet.arcscan.app/api'
-
-    const formData = new URLSearchParams({
-      module:             'contract',
-      action:             'verifysourcecode',
-      contractaddress:    params.address,
-      sourceCode:         params.source,
-      codeformat:         'solidity-single-file',
-      contractname:       params.contractName,
-      compilerversion:    params.compilerVersion,
-      optimizationUsed:   params.optimized ? '1' : '0',
-      runs:               String(params.runs),
+    const res = await fetch('/api/verify', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
     })
-
-    const res = await fetch(ARCSCAN_API, {
-      method:  'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body:    formData.toString(),
-    })
-
-    if (!res.ok) return false
-    const data = await res.json() as { status?: string; result?: string }
-    return data.status === '1'
-
-  } catch {
-      logger.warn('ArcScan verify failed - will retry later')
-    return false
-  }
+    return res.ok && ((await res.json()) as { verified?: boolean }).verified === true
+  } catch { return false }
 }
 
-// ---
-
-interface UseDeployOptions {
-  contractName: string
-  contractType: ContractType
-  source:       string
-}
-
+/** Two steps: prepare() compiles for review, then deploy() sends the reviewed contract. */
 export function useDeploy() {
-  const { address }         = useAccount()
-  const { data: walletClient } = useWalletClient()
+  const { address } = useAccount()
+  const config      = useConfig()
 
-  const [phase,    setPhase]   = useState<DeployPhase>('idle')
-  const [result,   setResult]  = useState<DeployResult | null>(null)
-  const [error,    setError]   = useState<DeployError | null>(null)
-  const [gasEst,   setGasEst]  = useState<string | null>(null)
-  const [warnings, setWarnings] = useState<string[]>([])
+  const [phase,    setPhaseState] = useState<DeployPhase>('idle')
+  const [prepared, setPrepared]   = useState<PreparedContract | null>(null)
+  const [result,   setResult]     = useState<DeployResult | null>(null)
+  const [error,    setError]      = useState<DeployError | null>(null)
+  const [gasEst,   setGasEst]     = useState<string | null>(null)
+  const [warnings, setWarnings]   = useState<string[]>([])
+  const phaseRef = useRef<DeployPhase>('idle')
+  const busyRef  = useRef(false)
 
-  const deploy = useCallback(async ({
-    contractName,
-    contractType,
-    source,
-  }: UseDeployOptions) => {
-    if (!address || !walletClient) {
-      setError({ phase: 'idle', message: 'Wallet not connected', detail: 'Connect your wallet before deploying.' })
+  const setPhase = useCallback((next: DeployPhase) => {
+    phaseRef.current = next
+    setPhaseState(next)
+  }, [])
+
+  const reset = useCallback(() => {
+    if (busyRef.current) return
+    setPhase('idle'); setPrepared(null); setResult(null); setError(null); setGasEst(null); setWarnings([])
+  }, [setPhase])
+
+  const prepare = useCallback(async (opts: { contractName: string; contractType: ContractType; source: string }) => {
+    if (busyRef.current) return
+    busyRef.current = true
+    setError(null); setResult(null); setGasEst(null); setWarnings([])
+    try {
+      setPhase('compiling')
+      if (!opts.contractName) throw new Error('No deployable contract found in the source.')
+      const compiled = await compileSource(opts.source, opts.contractName)
+      setWarnings(compiled.warnings)
+
+      setPhase('analyzing')
+      const blocking = analyzeArcCompatibility(opts.source).filter((i) => i.severity === 'error')
+      if (blocking.length) throw new Error(`Fix before deploying: ${blocking.map((e) => e.description).join(' ')}`)
+
+      setPrepared({ ...opts, ...compiled, inputs: getConstructorInputs(compiled.abi) })
+      setPhase('review')
+    } catch (err) {
+      setError({ phase: phaseRef.current, message: describe(err) })
+      setPhase('error')
+    } finally { busyRef.current = false }
+  }, [setPhase])
+
+  const deploy = useCallback(async (contract: PreparedContract, values: string[], chainId: ArcChainId, publishSource: boolean) => {
+    if (busyRef.current) return
+    if (!address) {
+      setError({ phase: 'review', message: 'Connect your wallet before deploying.' })
       return
     }
 
+    let args: unknown[]
+    try { args = parseConstructorArgs(contract.inputs, values) } catch (err) {
+      setError({ phase: 'review', message: describe(err) })
+      return
+    }
+
+    busyRef.current = true
     setError(null)
-    setResult(null)
-    setWarnings([])
+    let txHash: `0x${string}` | undefined
+    const client = getArcClient(chainId)
+    const abi    = contract.abi as unknown as Abi
 
     try {
-      // ---
-      setPhase('compiling')
-      logger.info('Compiling', { contractName })
-
-      const { abi, bytecode, compilerVersion, warnings: compileWarnings } =
-        await compileSource(source, contractName)
-
-      setWarnings(compileWarnings)
-
-      if (!bytecode || bytecode === '0x') {
-        throw Object.assign(
-          new Error('Compilation produced empty bytecode. Check for abstract contracts.'),
-          { phase: 'compiling' }
-        )
-      }
-
-      // ---
-      setPhase('analyzing')
-      logger.info('Analyzing Arc compatibility')
-
-      const issues = analyzeArcCompatibility(source)
-      const criticalErrors = issues.filter((i) => i.severity === 'error')
-
-      if (criticalErrors.length > 0) {
-        throw Object.assign(
-          new Error(`${criticalErrors.length} Arc compatibility error(s) must be fixed:\n${criticalErrors.map(e => e.description).join('\n')}`),
-          { phase: 'analyzing' }
-        )
-      }
-
-      // ---
       setPhase('estimating')
-      logger.info('Estimating gas')
-
-      let gasLimit = 800_000n
-
-      try {
-        // Try to estimate from wallet client
-        const estimated = await publicClient.estimateGas({
-          account: address,
-          data:    bytecode,
-        })
-        gasLimit = (estimated * 120n) / 100n  // +20% buffer
-      } catch {
-        // Fallback: estimate from bytecode size
-        gasLimit = BigInt(Math.ceil(bytecode.length / 2 * 68) + 21000 + 200000)
+      const data = encodeDeployData({ abi, bytecode: contract.bytecode, args })
+      // A failed estimate means the deployment would revert, so stop before any gas is spent.
+      const [estimated, gasPrice, balance] = await Promise.all([
+        client.estimateGas({ account: address, data }),
+        client.getGasPrice(),
+        client.getBalance({ address }),
+      ])
+      const gas     = (estimated * 120n) / 100n
+      const maxCost = gas * gasPrice
+      setGasEst(usdc(maxCost))
+      if (balance < maxCost) {
+        throw new Error(`Not enough USDC for gas on ${arcNetworkLabel(chainId)}. Need about ${usdc(maxCost)}, wallet has ${usdc(balance)}.`)
       }
 
-      const gasPrice  = await publicClient.getGasPrice()
-      const costNative = gasLimit * gasPrice
-      const costUsdc   = arcUsdc.format(arcUsdc.toErc20(costNative))
-      setGasEst(costUsdc)
-
-      // ---
       setPhase('deploying')
-      logger.info('Deploying to Arc Testnet', { contractName, gasLimit: gasLimit.toString() })
-
-      eventBus.emit('tx.pending', { hash: 'pending', chainId: 5042002 })
-
-      const ctor = (abi as Array<{ type?: string; inputs?: Array<{ name?: string; type?: string }> }>)
-        .find((item) => item?.type === 'constructor')
-      const constructorArgs: unknown[] = (ctor?.inputs ?? []).map((input) => {
-        const t = input.type ?? ''
-        const n = (input.name ?? '').toLowerCase()
-        if (t === 'address') return address
-        if (t === 'string') {
-          if (n.includes('uri') || n.includes('url')) return 'https://contractory.xyz/metadata/{id}.json'
-          if (n.includes('symbol')) return 'CTR'
-          return contractName || 'Contractory Token'
-        }
-        if (t.startsWith('uint') || t.startsWith('int')) {
-          if (n.includes('decimal')) return 18
-          if (n.includes('max') || n.includes('cap')) return 10000n
-          return 1000000n
-        }
-        if (t === 'bool') return false
-        if (t.startsWith('bytes')) return '0x'
-        return 0n
+      await switchChain(config, { chainId })
+      const wallet = await getWalletClient(config, { chainId, account: address })
+      // Passing `chain` makes viem refuse to send if the wallet is on any other network.
+      txHash = await wallet.deployContract({
+        abi, bytecode: contract.bytecode, args, account: address, chain: getArcChain(chainId), gas,
       })
-      const txHash = await walletClient.deployContract({
-        abi,
-        bytecode,
-        account: address,
-        gas:     gasLimit,
-        ...(constructorArgs.length > 0 ? { args: constructorArgs } : {}),
-      })
+      eventBus.emit('tx.pending', { hash: txHash, chainId })
 
-      logger.info('TX submitted', { txHash })
-
-      // ---
       setPhase('confirming')
-      logger.info('Waiting for Arc confirmation', { txHash })
+      const receipt = await client.waitForTransactionReceipt({ hash: txHash, timeout: 60_000 })
+      eventBus.emit('tx.final', { hash: txHash, chainId, success: receipt.status === 'success' })
+      if (receipt.status === 'reverted') throw new Error('Contract creation reverted. No contract was deployed.')
+      if (!receipt.contractAddress) throw new Error('Transaction confirmed without a contract address.')
+      const deployed = receipt.contractAddress
+      logger.audit('Deployed', { contractName: contract.contractName, address: deployed, txHash, chainId })
 
-      const receipt = await publicClient.waitForTransactionReceipt({
-        hash:    txHash,
-        timeout: 30_000,  // 30s max - Arc is sub-second, but allow network variance
-      })
-
-      if (receipt.status === 'reverted') {
-        eventBus.emit('tx.final', { hash: txHash, chainId: 5042002, success: false })
-        throw Object.assign(
-          new Error('Contract creation reverted on-chain. No contract was deployed.'),
-          { phase: 'confirming' }
-        )
-      }
-      const deployedAddress = receipt.contractAddress
-      if (!deployedAddress) {
-        throw Object.assign(
-          new Error('Transaction confirmed but no contract address in receipt.'),
-          { phase: 'confirming' }
-        )
-      }
-
-      eventBus.emit('tx.final', { hash: txHash, chainId: 5042002, success: true })
-      logger.audit('Deployed', { contractName, address: deployedAddress, txHash, block: receipt.blockNumber.toString() })
-
-      // ---
       setPhase('verifying')
-      const verified = await verifyOnArcScan({
-        address:        deployedAddress,
-        contractName,
-        compilerVersion,
-        source,
-        optimized:      true,
-        runs:           200,
+      const constructorArgs = contract.inputs.length
+        ? encodeAbiParameters(contract.inputs as readonly AbiParameter[], args as never)
+        : '0x'
+      const submitted = publishSource && await verifySource({
+        chainId, address: deployed, contractName: contract.contractName,
+        compilerVersion: contract.compilerVersion, source: contract.source, constructorArgs,
       })
 
-      logger.info('Verification', { verified, address: deployedAddress })
-
-      // ---
       setPhase('saving')
-      await contractStore.save({
-        address:     deployedAddress,
-        chainId:     5042002,
-        name:        contractName,
-        type:        contractType,
-        abi:         abi as any,
-        sourceCode:  source,
-        verified,
-        isFavorite:  false,
-        tags:        [contractType.toLowerCase().replace('_', '-')],
-        deployedAt:  new Date(),
-        deployer:    address,
+      const { saved, verified } = await contractStore.save({
+        address:    deployed,
+        chainId,
+        name:       contract.contractName,
+        type:       contract.contractType,
+        abi:        contract.abi,
+        sourceCode: contract.source,
+        verified:   submitted,
+        isFavorite: false,
+        tags:       [chainId === ARC_MAINNET_ID ? 'mainnet' : 'testnet'],
+        deployedAt: new Date(),
+        deployer:   address,
         txHash,
-        status:      'active',
-        metadata:    { compilerVersion },
-        health:      verified ? 90 : 72,
+        status:     'active',
+        metadata:   { compilerVersion: contract.compilerVersion, constructorArgs },
+        health:     submitted ? 90 : 72,
       })
 
-      // ---
+      setResult({
+        address: deployed, txHash, chainId, verified, saved,
+        gasCost: usdc(receipt.gasUsed * receipt.effectiveGasPrice),
+      })
       setPhase('done')
-
-      const deployResult: DeployResult = {
-        address:         deployedAddress,
-        txHash,
-        gasUsed:         costUsdc,
-        verified,
-        blockNumber:     receipt.blockNumber,
-        abi,
-        compilerVersion,
-      }
-
-      setResult(deployResult)
       eventBus.emit('contract.deployed', {
-        name:    contractName,
-        address: deployedAddress,
-        chainId: 5042002,
-        type:    contractType,
+        name: contract.contractName, address: deployed, chainId, type: contract.contractType,
       })
-
     } catch (err) {
-      const message  = err instanceof Error ? err.message : 'Deployment failed'
-      const errPhase = (err as any).phase as DeployPhase | undefined ?? phase
-      const detail   = errPhase === 'deploying'
-        ? 'Check that your wallet is connected to Arc Testnet and has USDC for gas.'
-        : errPhase === 'compiling'
-        ? 'Review compilation errors in the Problems panel.'
-        : undefined
-
+      const timedOut = err instanceof WaitForTransactionReceiptTimeoutError
+      const failed   = phaseRef.current
+      setError({
+        phase: failed, txHash, chainId,
+        message: timedOut ? 'The transaction was sent but is not confirmed yet.' : describe(err),
+        detail:  timedOut
+          ? 'Check it on the explorer before trying again, or you may deploy and pay twice.'
+          : failed === 'estimating' ? 'Nothing was sent and no gas was spent.' : undefined,
+      })
       setPhase('error')
-      setError({ phase: errPhase, message, detail })
-      eventBus.emit('tx.failed', { hash: '0x0', chainId: 5042002, reason: message })
-      logger.error('Deploy failed', { error: message, phase: errPhase })
-    }
-  }, [address, walletClient, phase])
+      eventBus.emit('tx.failed', { hash: txHash ?? '0x0', chainId, reason: describe(err) })
+      logger.error('Deploy failed', { error: describe(err), phase: failed })
+    } finally { busyRef.current = false }
+  }, [address, config, setPhase])
 
-  const reset = useCallback(() => {
-    setPhase('idle')
-    setResult(null)
-    setError(null)
-    setGasEst(null)
-    setWarnings([])
-  }, [])
-
-  return { phase, result, error, gasEst, warnings, deploy, reset }
+  return { phase, prepared, result, error, gasEst, warnings, prepare, deploy, reset }
 }

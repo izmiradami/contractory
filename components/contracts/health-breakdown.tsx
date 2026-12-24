@@ -27,7 +27,7 @@ const DIMENSIONS: HealthDimension[] = [
   { key: 'compatibility',  label: 'Compatibility',  icon: ShieldCheck,  detail: 'Arc-specific checks: PREVRANDAO, SELFDESTRUCT, USDC decimals, blob tx.' },
   { key: 'security',       label: 'Security',       icon: ShieldAlert,  detail: 'Reentrancy, tx.origin, floating pragma, centralization risks.' },
   { key: 'performance',    label: 'Performance',    icon: Zap,          detail: 'Storage reads, loops, unnecessary SSTORE, packing.' },
-  { key: 'gas',            label: 'Gas',            icon: Fuel,         detail: 'Estimated cost per function call on Arc Testnet.' },
+  { key: 'gas',            label: 'Gas',            icon: Fuel,         detail: 'Estimated cost per function call on Arc.' },
   { key: 'ownership',      label: 'Ownership',      icon: User,         detail: 'Owner set, multisig, timelock, renounced check.' },
   { key: 'upgradeability', label: 'Upgradeability', icon: RefreshCw,    detail: 'Proxy pattern detected, implementation slot analysis.' },
 ]

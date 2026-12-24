@@ -1,8 +1,8 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
-import { createPublicClient, http }     from 'viem'
-import { arcTestnet }                   from '@/lib/wagmi/config'
+import { useActiveArcNetwork } from '@/hooks/blockchain/use-active-arc-network'
+import { getArcClient } from '@/lib/arc/client'
 import { arcUsdc }                      from '@/packages/blockchain/providers/arc'
 
 interface GasEstimate {
@@ -14,12 +14,12 @@ interface GasEstimate {
   error:         string | null
 }
 
-const client = createPublicClient({ chain: arcTestnet, transport: http() })
 
 // Typical contract deploy: ~800k gas (varies with bytecode size)
 const DEPLOY_GAS_ESTIMATE = 800_000n
 
 export function useGasEstimator(bytecode?: string) {
+  const { chainId } = useActiveArcNetwork()
   const [estimate, setEstimate] = useState<GasEstimate>({
     gasLimit:    null,
     gasPriceWei: null,
@@ -33,7 +33,7 @@ export function useGasEstimator(bytecode?: string) {
   useEffect(() => {
     const run = async () => {
       try {
-        const gasPrice = await client.getGasPrice()
+        const gasPrice = await getArcClient(chainId).getGasPrice()
 
         // Use bytecode-derived estimate if available, else default
         const gasLimit = bytecode
@@ -52,12 +52,12 @@ export function useGasEstimator(bytecode?: string) {
           isLoading:   false,
           error:       null,
         })
-      } catch (err) {
+      } catch {
         setEstimate((prev) => ({
           ...prev,
           isLoading: false,
           error:     'Could not fetch gas price',
-          costUsdc:  '~$0.01 USDC',
+          costUsdc:  'Unavailable',
         }))
       }
     }
@@ -67,7 +67,7 @@ export function useGasEstimator(bytecode?: string) {
     // Refresh every 15s
     timerRef.current = setInterval(run, 15_000)
     return () => { if (timerRef.current) clearInterval(timerRef.current) }
-  }, [bytecode])
+  }, [bytecode, chainId])
 
   return estimate
 }

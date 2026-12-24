@@ -1,7 +1,8 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { useAccount }                        from 'wagmi'
+import { useActiveArcNetwork }               from '@/hooks/blockchain/use-active-arc-network'
 import { contractStore }                     from '@/lib/store/contract-store'
 import type { StoredContract }               from '@/components/contracts/types'
 
@@ -15,11 +16,15 @@ interface UseContractsResult {
 
 export function useContracts(): UseContractsResult {
   const { address, isConnected }  = useAccount()
+  const { chainId }               = useActiveArcNetwork()
   const [contracts, setContracts] = useState<StoredContract[]>([])
   const [isLoading, setIsLoading] = useState(false)
   const [error,     setError]     = useState<string | null>(null)
 
+  const latest = useRef(0)
+
   const fetch = useCallback(async () => {
+    const request = ++latest.current
     if (!address || !isConnected) {
       setContracts([])
       return
@@ -29,15 +34,18 @@ export function useContracts(): UseContractsResult {
     setError(null)
 
     try {
-      const data = await contractStore.getByOwner(address)
-      setContracts(data)
+      const result = await contractStore.getByOwner(address, chainId)
+      if (request !== latest.current) return   // network or wallet changed meanwhile
+      setContracts(result.contracts)
+      setError(result.error)
     } catch (err) {
+      if (request !== latest.current) return
       setError(err instanceof Error ? err.message : 'Failed to load contracts')
       setContracts([])
     } finally {
-      setIsLoading(false)
+      if (request === latest.current) setIsLoading(false)
     }
-  }, [address, isConnected])
+  }, [address, isConnected, chainId])
 
   useEffect(() => { fetch() }, [fetch])
 

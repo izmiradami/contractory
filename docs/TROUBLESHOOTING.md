@@ -9,14 +9,13 @@
 2. Add `http://localhost:3000` to allowed domains in WalletConnect dashboard
 3. Try a different browser or disable extensions
 
-## SIWE sign-in failing
+## Contract saved in this browser only
 
-**Symptom**: "SIWE verification failed" error.
+**Symptom**: the deployment succeeds, but the server could not save it.
 
-**Fix**:
-1. Check `NEXT_PUBLIC_APP_URL` matches your actual URL exactly (no trailing slash)
-2. Clear cookies and try again
-3. Ensure the nonce hasn't expired (5 minute window)
+1. Check that `SUPABASE_SERVICE_ROLE_KEY` is set on the server and redeploy after adding it
+2. Check that `supabase/migrations/002_arc_mainnet.sql` has been run
+3. Check that the Supabase project is not paused
 
 ## Compilation errors
 
@@ -32,9 +31,9 @@
 **Symptom**: Transaction submitted but no receipt / timeout.
 
 **Fix**:
-1. Ensure your wallet is on Arc Testnet (Chain ID 72)
+1. Ensure your wallet is on the network selected in the header (Arc 5042, Arc Testnet 5042002)
 2. Ensure you have USDC in your wallet for gas (~$0.01)
-3. Check Arc Testnet status at `https://testnet.arcscan.app`
+3. Check Arc Testnet status at `https://explorer.testnet.arc.io`
 4. Increase gas limit in wallet settings
 
 ## Supabase connection failing

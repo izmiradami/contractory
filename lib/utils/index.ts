@@ -1,5 +1,6 @@
 import { type ClassValue, clsx } from 'clsx'
 import { twMerge } from 'tailwind-merge'
+import { arcExplorerUrl, type ArcChainId } from '@/lib/arc/networks'
 
 /** Tailwind class merger — use everywhere instead of raw template literals */
 export function cn(...inputs: ClassValue[]): string {
@@ -54,21 +55,12 @@ export async function copyToClipboard(text: string): Promise<boolean> {
   }
 }
 
-/** Open Arc explorer for an address */
-export function explorerUrl(path: string, explorerBase = 'https://testnet.arcscan.app'): string {
-  return `${explorerBase}/${path}`
+export function explorerAddressUrl(address: string, chainId: ArcChainId): string {
+  return arcExplorerUrl(chainId, `address/${address}`)
 }
 
-export function explorerAddressUrl(address: string): string {
-  return explorerUrl(`address/${address}`)
-}
-
-export function explorerTxUrl(hash: string): string {
-  return explorerUrl(`tx/${hash}`)
-}
-
-export function explorerBlockUrl(block: number | bigint): string {
-  return explorerUrl(`block/${block}`)
+export function explorerTxUrl(hash: string, chainId: ArcChainId): string {
+  return arcExplorerUrl(chainId, `tx/${hash}`)
 }
 
 /** Validate Ethereum address */

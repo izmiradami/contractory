@@ -1,14 +1,17 @@
 'use client'
 
 import { useAccount, useReadContract } from 'wagmi'
+import { useActiveArcNetwork } from '@/hooks/blockchain/use-active-arc-network'
 import { erc20Abi }                                 from 'viem'
 import { arcAdapter }                               from '@/packages/blockchain/providers/arc'
 
 export function useArcBalance() {
   const { address, isConnected } = useAccount()
+  const { chainId } = useActiveArcNetwork()
 
   // ERC-20 interface (6 decimals) — for display
   const { data: erc20Balance, isLoading } = useReadContract({
+    chainId,
     address:      arcAdapter.contracts.usdc as `0x${string}`,
     abi:          erc20Abi,
     functionName: 'balanceOf',

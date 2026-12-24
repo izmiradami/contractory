@@ -4,7 +4,7 @@ import { useArcBalance } from '@/hooks/blockchain/use-arc-balance'
 import { cn } from '@/lib/utils'
 import {
   ArrowLeftRight, Repeat2, Wallet, Zap, Send,
-  CheckCircle2, Clock, Sparkles, ShieldCheck,
+  CheckCircle2, Clock, Sparkles,
 } from 'lucide-react'
 
 // ---
@@ -125,9 +125,9 @@ export default function PaymentsHubPage() {
         </div>
         <div className="divide-y divide-border-subtle">
           {[
-            'Contract Studio · write, compile and deploy Solidity to Arc Testnet',
+            'Contract Studio · write, compile and deploy Solidity to Arc testnet or mainnet',
             'Arc Compatibility Analyzer, Security Scanner and Gas Estimator',
-            'ArcScan verification built into the deploy flow',
+            'Explorer verification built into the deploy flow',
             'Contract Control Center · manage your deployed contracts with real data',
           ].map((item) => (
             <div key={item} className="flex items-center gap-3 px-5 py-3">

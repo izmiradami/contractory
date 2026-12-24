@@ -72,11 +72,11 @@ export function AgentBuilder({ onCancel, onDone }: BuilderProps) {
           <CheckCircle2 size={32} className="text-usdc" aria-hidden="true" />
         </div>
         <div className="text-center">
-          <p className="text-lg font-semibold text-text-primary">Agent registered!</p>
+          <p className="text-lg font-semibold text-text-primary">Agent preview ready</p>
           <p className="text-sm text-text-tertiary mt-1">
-            <strong className="text-accent">{name}</strong> is now live on Arc Testnet
+            <strong className="text-accent">{name}</strong> was not registered on-chain
           </p>
-          <p className="text-xs text-text-tertiary mt-0.5">ERC-8004 identity created · Gas: ~$0.01 USDC</p>
+          <p className="text-xs text-text-tertiary mt-0.5">On-chain ERC-8004 registration is not available yet. No transaction was sent.</p>
         </div>
         <button
           onClick={() => onDone(name)}
@@ -93,8 +93,8 @@ export function AgentBuilder({ onCancel, onDone }: BuilderProps) {
     return (
       <div className="flex flex-col items-center gap-4 py-12">
         <Loader2 size={32} className="animate-spin text-accent" aria-hidden="true" />
-        <p className="text-sm font-medium text-text-primary">Registering on Arc Testnet...</p>
-        <p className="text-xs text-text-tertiary">ERC-8004 · Gas ~$0.01 USDC · Sub-second finality</p>
+        <p className="text-sm font-medium text-text-primary">Preparing preview...</p>
+        <p className="text-xs text-text-tertiary">No transaction will be sent</p>
       </div>
     )
   }
@@ -288,8 +288,8 @@ export function AgentBuilder({ onCancel, onDone }: BuilderProps) {
                 ['Visibility',   visibility            ],
                 ['Capabilities', capabilities.length + ' selected'],
                 ['Permissions',  permissions.length  + ' granted' ],
-                ['Network',      'Arc Testnet (72)'    ],
-                ['Gas cost',     '~$0.01 USDC'         ],
+                ['Network',      'Preview only'        ],
+                ['Gas cost',     'None'                ],
               ].map(([label, value]) => (
                 <div key={String(label)} className="flex items-center justify-between text-xs">
                   <span className="text-text-tertiary">{label}</span>

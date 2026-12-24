@@ -11,7 +11,7 @@ Contractory is a Next.js 15 application with a plugin-based architecture. Every 
 | Framework | Next.js 15, React 19 | App Router, Server Components |
 | Blockchain | wagmi 2, viem, RainbowKit | Wallet connection, tx |
 | Compiler | solc-js 0.8.35 | Solidity compilation on server |
-| Auth | SIWE | Wallet-based session auth |
+| Writes | Server route | Deployments checked on-chain before saving |
 | Database | Supabase PostgreSQL + RLS | Contract persistence |
 | Styling | Tailwind CSS, shadcn/ui | Design system |
 | Editor | Monaco Editor | Contract IDE |
@@ -24,7 +24,7 @@ contractory/
 ├── app/                     # Next.js App Router
 │   ├── api/                 # Server API routes
 │   │   ├── compile/         # POST: solc compilation
-│   │   └── auth/siwe/       # SIWE auth (GET nonce, POST verify, DELETE)
+│   │   └── contracts/       # Records deployments after checking them on-chain
 │   └── platform/            # Protected platform pages
 │       ├── page.tsx          # Developer Workspace
 │       ├── studio/           # Contract Studio (Monaco IDE)
@@ -50,7 +50,6 @@ contractory/
 │   ├── blockchain/
 │   │   ├── use-arc-balance  # Real ERC-20 USDC balance
 │   │   ├── use-arc-network  # Network health polling
-│   │   └── use-siwe-auth    # SIWE sign-in flow
 │   └── features/
 │       ├── use-deploy              # Full deploy pipeline (8 steps)
 │       ├── use-compatibility-analyzer  # Debounced Arc analysis
@@ -68,7 +67,7 @@ contractory/
 ├── lib/                     # Utilities
 │   ├── store/contract-store  # Supabase persistence
 │   ├── utils/               # truncateAddress, formatTimeAgo, retry
-│   └── wagmi/config.ts      # Arc Testnet chain definition
+│   └── wagmi/config.ts      # Wallet config; chains live in lib/arc/networks.ts
 │
 ├── supabase/
 │   └── migrations/001_initial_schema.sql  # Full DB schema with RLS
@@ -82,7 +81,7 @@ contractory/
 ## Deploy Pipeline
 
 ```
-User clicks "Deploy to Arc Testnet"
+User clicks "Deploy to Arc"
         │
         ▼
 1. POST /api/compile
@@ -98,21 +97,21 @@ User clicks "Deploy to Arc Testnet"
         │
         ▼
 4. walletClient.deployContract()
-   → Arc Testnet TX
+   → Arc TX
         │
         ▼
 5. waitForTransactionReceipt()
    Sub-second confirmation
         │
         ▼
-6. ArcScan Blockscout verify API
+6. Arc explorer Blockscout verify API
         │
         ▼
 7. contractStore.save() → Supabase
         │
         ▼
 8. EventBus.emit('contract.deployed')
-   → Toast + ArcScan link
+   → Toast + Arc explorer link
 ```
 
 ## Arc-Specific Design Decisions
@@ -135,7 +134,7 @@ Arc always returns 0 for `block.prevrandao`. The compatibility analyzer detects 
 
 ## Security
 
-- SIWE auth: HttpOnly session cookie (7 days), nonce cookie (5 min, one-time)
+- Writes: `/api/contracts` only, with the service role; the public key is read-only
 - Supabase RLS: every table has row-level security
 - API routes: validate input, never expose stack traces to client
 - No private keys in code — wallet signs all transactions

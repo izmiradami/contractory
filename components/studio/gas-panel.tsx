@@ -1,6 +1,7 @@
 'use client'
 
 import { Fuel, Info } from 'lucide-react'
+import { useActiveArcNetwork } from '@/hooks/blockchain/use-active-arc-network'
 import { cn }         from '@/lib/utils'
 
 interface GasPanelProps {
@@ -23,6 +24,7 @@ function GasRow({ label, value, accent }: { label: string; value: string; accent
 }
 
 export function GasPanel({ costUsdc, gasLimit, gasPriceWei, isLoading, error }: GasPanelProps) {
+  const { label }    = useActiveArcNetwork()
   const gasPriceGwei = gasPriceWei ? `${Number(gasPriceWei / 10n ** 9n)} Gwei` : '...'
   const gasLimitStr  = gasLimit    ? gasLimit.toLocaleString()                   : '...'
 
@@ -35,7 +37,7 @@ export function GasPanel({ costUsdc, gasLimit, gasPriceWei, isLoading, error }: 
         <p className={cn('text-2xl font-bold tabular text-usdc', isLoading && 'opacity-50')}>
           {isLoading ? '...' : costUsdc}
         </p>
-        <p className="text-2xs text-text-tertiary mt-1">Arc Testnet · USDC gas</p>
+        <p className="text-2xs text-text-tertiary mt-1">{label} · USDC gas</p>
       </div>
 
       {error && (

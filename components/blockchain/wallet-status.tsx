@@ -2,16 +2,19 @@
 
 import { useAccount, useBalance, useDisconnect } from 'wagmi'
 import { Copy, ExternalLink, LogOut, Wifi }        from 'lucide-react'
+import { useActiveArcNetwork } from '@/hooks/blockchain/use-active-arc-network'
 import { toast }                                    from 'sonner'
 import { arcAdapter }                               from '@/packages/blockchain/providers/arc'
 import { truncateAddress, explorerAddressUrl, copyToClipboard } from '@/lib/utils'
 import { cn } from '@/lib/utils'
 
 export function WalletStatus({ compact = false }: { compact?: boolean }) {
-  const { address, chain, isConnected } = useAccount()
+  const { address, isConnected } = useAccount()
+  const { chainId, label, isWrongWallet } = useActiveArcNetwork()
   const { disconnect }                   = useDisconnect()
   const { data: balance }               = useBalance({
     address,
+    chainId,
     token: arcAdapter.contracts.usdc as `0x${string}`,
   })
 
@@ -22,7 +25,7 @@ export function WalletStatus({ compact = false }: { compact?: boolean }) {
     if (ok) toast.success('Address copied')
   }
 
-  const explorerUrl = explorerAddressUrl(address)
+  const explorerUrl = explorerAddressUrl(address, chainId)
   const displayBal  = balance
     ? `$${(Number(balance.formatted)).toFixed(2)} USDC`
     : '— USDC'
@@ -80,7 +83,7 @@ export function WalletStatus({ compact = false }: { compact?: boolean }) {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Wifi size={13} className="text-text-tertiary" aria-hidden="true" />
-          <span className="text-xs text-text-secondary">{chain?.name ?? 'Arc Testnet'}</span>
+          <span className="text-xs text-text-secondary">{isWrongWallet ? 'Wallet is on another network' : label}</span>
           <span className="h-1.5 w-1.5 rounded-full bg-usdc" aria-label="Connected" />
         </div>
         <button

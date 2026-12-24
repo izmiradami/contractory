@@ -1,8 +1,9 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
-import { createPublicClient, http, parseAbiItem, type Log } from 'viem'
-import { arcTestnet }                                       from '@/lib/wagmi/config'
+import { parseAbiItem, type Log } from 'viem'
+import type { ArcChainId } from '@/lib/arc/networks'
+import { getArcClient } from '@/lib/arc/client'
 
 interface ContractEvent {
   id:        string
@@ -14,15 +15,15 @@ interface ContractEvent {
   logIndex:  number
 }
 
-const client = createPublicClient({ chain: arcTestnet, transport: http() })
 
-export function useContractEvents(address: `0x${string}` | undefined) {
+export function useContractEvents(address: `0x${string}` | undefined, chainId: ArcChainId) {
   const [events,    setEvents]    = useState<ContractEvent[]>([])
   const [isLoading, setIsLoading] = useState(false)
   const [error,     setError]     = useState<string | null>(null)
 
   const fetch = useCallback(async () => {
     if (!address) return
+    const client = getArcClient(chainId)
     setIsLoading(true)
     setError(null)
 
@@ -81,7 +82,7 @@ export function useContractEvents(address: `0x${string}` | undefined) {
     } finally {
       setIsLoading(false)
     }
-  }, [address])
+  }, [address, chainId])
 
   useEffect(() => {
     fetch()

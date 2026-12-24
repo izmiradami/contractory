@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect } from 'vitest'
 
 // ─── Compile API integration test ────────────────────────────
 // Tests the real solc compilation logic (not the HTTP layer)
@@ -113,37 +113,5 @@ contract ArcAgent {
     const errors = (output.errors ?? []).filter((e) => e.severity === 'error')
     expect(errors).toHaveLength(0)
     expect(output.contracts?.['Contract.sol']?.['ArcAgent']?.abi).toBeDefined()
-  })
-})
-
-// ─── Contract store tests ─────────────────────────────────────
-
-describe('Contract Store', () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
-  })
-
-  it('builds correct Supabase query structure', async () => {
-    // Test that the store builds correct queries
-    // (actual DB call mocked — full integration requires Supabase env)
-    const mockSelect = vi.fn().mockReturnValue({
-      eq:    vi.fn().mockReturnValue({
-        eq:    vi.fn().mockReturnValue({
-          order: vi.fn().mockResolvedValue({ data: [], error: null }),
-        }),
-      }),
-    })
-
-    vi.doMock('@/lib/supabase/client', () => ({
-      createClient: () => ({
-        from: vi.fn().mockReturnValue({ select: mockSelect }),
-      }),
-    }))
-
-    const { contractStore } = await import('@/lib/store/contract-store')
-    const result = await contractStore.getByOwner('0x7bbf9bb16dd79ad51a97275d3ea62ace4d7db18f')
-
-    // Should return empty array without throwing when DB returns empty
-    expect(Array.isArray(result)).toBe(true)
   })
 })

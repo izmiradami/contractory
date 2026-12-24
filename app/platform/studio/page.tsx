@@ -1,11 +1,11 @@
 'use client'
 
 import dynamic                           from 'next/dynamic'
-import { useState, useCallback, useEffect, Suspense } from 'react'
+import { useState, useCallback, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { useAccount } from 'wagmi'
-import { useDeploy } from '@/hooks/features/use-deploy'
-import type { DeployPhase } from '@/hooks/features/use-deploy'
+import { useActiveArcNetwork } from '@/hooks/blockchain/use-active-arc-network'
+import { DeployWizard } from '@/components/studio/deploy-wizard'
+import { detectContractName } from '@/lib/arc/constructor-args'
 import { useCompatibilityAnalyzer }      from '@/hooks/features/use-compatibility-analyzer'
 import { useGasEstimator }               from '@/hooks/features/use-gas-estimator'
 import { CompatibilityPanel }            from '@/components/studio/compatibility-panel'
@@ -15,13 +15,16 @@ import { TEMPLATES, DEFAULT_SOURCE }     from '@/components/studio/templates'
 import { cn }                            from '@/lib/utils'
 import {
   Code2, ShieldCheck, Fuel, Shield, Rocket, FileCode,
-  ChevronDown, Sparkles, LayoutTemplate, CheckCircle2,
-  Circle, Loader2, Bot
+  ChevronDown, Sparkles, LayoutTemplate, Loader2, Bot
 } from 'lucide-react'
 
 // Monaco must load client-side only
 const MonacoEditor = dynamic(
-  () => import('@monaco-editor/react').then((m) => m.Editor),
+  () => import('@monaco-editor/react').then((m) => {
+    // Self-hosted: see scripts/copy-monaco.mjs
+    m.loader.config({ paths: { vs: '/monaco/vs' } })
+    return m.Editor
+  }),
   { ssr: false, loading: () => <EditorSkeleton /> }
 )
 
@@ -47,100 +50,6 @@ type BottomTab = 'problems' | 'deploy' | 'abi' | 'output'
 
 // ---
 
-function DeployWizard({ source, contractName, score }: { source: string; contractName: string; score: number }) {
-  const { phase, result, error, gasEst, warnings, deploy, reset } = useDeploy()
-  const { isConnected } = useAccount()
-
-  const STEP_ORDER: DeployPhase[] = ['compiling','analyzing','estimating','deploying','confirming','verifying','saving','done']
-  const stepIdx = STEP_ORDER.indexOf(phase)
-
-  const STEP_LABELS: Partial<Record<DeployPhase, string>> = {
-    compiling: 'Compile', analyzing: 'Arc Analysis', estimating: 'Gas Estimate',
-    deploying: 'Deploy', confirming: 'Confirm', verifying: 'Verify', saving: 'Save', done: 'Done',
-  }
-
-  const handleDeploy = () => deploy({ contractName: contractName || 'MyContract', contractType: 'CUSTOM', source })
-
-  if (phase === 'done' && result) {
-    return (
-      <div className="p-4 space-y-3">
-        <div className="flex items-center gap-2 text-usdc">
-          <CheckCircle2 size={16} aria-hidden="true" />
-          <p className="text-sm font-medium">Deployed successfully!</p>
-        </div>
-        <div className="rounded-lg border border-border-subtle bg-background-secondary p-3 space-y-1.5 font-mono text-xs">
-          <p><span className="text-text-tertiary">Address: </span><span className="text-interactive">{result.address}</span></p>
-          <p><span className="text-text-tertiary">Gas: </span><span className="text-usdc">{result.gasUsed}</span></p>
-          <p><span className="text-text-tertiary">Verified: </span><span className={result.verified ? 'text-usdc' : 'text-text-tertiary'}>{result.verified ? 'Yes' : 'Pending'}</span></p>
-        </div>
-        <div className="flex gap-2">
-          <a href={`https://testnet.arcscan.app/address/${result.address}`} target="_blank" rel="noopener noreferrer" className="text-xs text-interactive hover:text-interactive-hover transition-colors">
-            View on ArcScan
-          </a>
-          <button onClick={reset} className="ml-auto text-xs text-text-tertiary hover:text-text-secondary transition-colors">Deploy another</button>
-        </div>
-      </div>
-    )
-  }
-
-  return (
-    <div className="flex items-start gap-6 p-4">
-      <div className="space-y-2 min-w-[130px]">
-        {STEP_ORDER.slice(0, -1).map((s, i) => {
-          const done = stepIdx > i; const active = phase === s
-          return (
-            <div key={s} className="flex items-center gap-2">
-              {done ? <CheckCircle2 size={14} className="text-usdc shrink-0" aria-hidden="true" />
-                : active ? <Loader2 size={14} className="animate-spin text-accent shrink-0" aria-hidden="true" />
-                : <Circle size={14} className="text-text-disabled shrink-0" aria-hidden="true" />}
-              <span className={cn('text-xs', done ? 'text-usdc' : active ? 'text-accent font-medium' : 'text-text-disabled')}>
-                {STEP_LABELS[s] ?? s}
-              </span>
-            </div>
-          )
-        })}
-      </div>
-      <div className="flex-1 space-y-3">
-        {gasEst && phase !== 'idle' && (
-          <div className="flex items-center gap-1.5 text-xs">
-            <span className="text-text-tertiary">Estimated:</span>
-            <span className="text-usdc font-medium">{gasEst}</span>
-          </div>
-        )}
-        {warnings.length > 0 && (
-          <div className="rounded-lg border border-status-warning/20 bg-status-warning/8 px-3 py-2 space-y-1">
-            {warnings.slice(0, 2).map((w: string, i: number) => <p key={i} className="text-2xs text-status-warning">{w}</p>)}
-          </div>
-        )}
-        {error && (
-          <div className="rounded-lg border border-status-error/20 bg-status-error/8 px-3 py-2">
-            <p className="text-xs text-status-error font-medium">{error.message}</p>
-            {error.detail && <p className="text-2xs text-status-error/80 mt-1">{error.detail}</p>}
-            <button onClick={reset} className="text-2xs text-interactive mt-2 hover:text-interactive-hover transition-colors">Try again</button>
-          </div>
-        )}
-        {phase === 'idle' && (
-          <>
-            {score < 60 && <div className="rounded-lg border border-status-warning/20 bg-status-warning/8 px-3 py-2"><p className="text-xs text-status-warning">Score {score}/100. Fix errors first.</p></div>}
-            {!isConnected && <p className="text-xs text-text-tertiary">Connect wallet to deploy</p>}
-            <button onClick={handleDeploy} disabled={!isConnected || score < 60}
-              className="flex items-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-white hover:bg-accent-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
-              <Rocket size={15} aria-hidden="true" />Deploy to Arc Testnet
-            </button>
-          </>
-        )}
-        {phase !== 'idle' && phase !== 'done' && phase !== 'error' && (
-          <p className="text-xs text-text-tertiary animate-pulse">
-            {phase === 'deploying' ? 'Waiting for wallet signature...'
-              : phase === 'confirming' ? 'Waiting for Arc confirmation (<1s)...'
-              : 'Processing...'}
-          </p>
-        )}
-      </div>
-    </div>
-  )
-}
-
 // ---
 
 function ContractStudioInner() {
@@ -153,6 +62,7 @@ function ContractStudioInner() {
 
   const compat  = useCompatibilityAnalyzer(source)
   const gas     = useGasEstimator()
+  const network = useActiveArcNetwork()
 
   const handleEditorChange = useCallback((val: string | undefined) => {
     if (val !== undefined) setSource(val)
@@ -383,7 +293,7 @@ function ContractStudioInner() {
               ))}
             </div>
             {/* Tab content */}
-            <div className="max-h-48 overflow-y-auto bg-background-primary">
+            <div className="max-h-80 overflow-y-auto bg-background-primary">
               {bottomTab === 'problems' && (
                 <div className="p-3 space-y-1.5">
                   {compat.issues.length === 0 ? (
@@ -408,7 +318,7 @@ function ContractStudioInner() {
                 </div>
               )}
               {bottomTab === 'deploy' && (
-                <DeployWizard source={source} contractName="MyContract" score={compat.score} />
+                <DeployWizard source={source} contractName={detectContractName(source)} score={compat.score} />
               )}
               {bottomTab === 'abi' && (
                 <div className="p-3">
@@ -418,7 +328,7 @@ function ContractStudioInner() {
               {bottomTab === 'output' && (
                 <div className="p-3 font-mono text-xs text-text-tertiary space-y-1">
                   <p className="text-text-disabled">[Contractory Studio] Ready.</p>
-                  <p className="text-text-disabled">[Contractory Studio] Arc Testnet connected.</p>
+                  <p className="text-text-disabled">[Contractory Studio] Network: {network.label}</p>
                 </div>
               )}
             </div>

@@ -8,7 +8,6 @@ const REQUIRED_SERVER = [
 ] as const
 
 const REQUIRED_PUBLIC = [
-  'NEXT_PUBLIC_ARC_RPC_URL',
   'NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID',
 ] as const
 
@@ -42,7 +41,6 @@ export function validateEnv(): void {
 export const env = {
   supabaseUrl:        process.env.NEXT_PUBLIC_SUPABASE_URL ?? '',
   supabaseAnonKey:    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? '',
-  arcRpcUrl:          process.env.NEXT_PUBLIC_ARC_RPC_URL ?? 'https://rpc.testnet.arc.network',
   walletConnectId:    process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID ?? '',
   appUrl:             process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000',
   isProduction:       process.env.NODE_ENV === 'production',

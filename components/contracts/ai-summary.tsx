@@ -1,10 +1,10 @@
 'use client'
 
 import { useState }              from 'react'
-import { cn }                    from '@/lib/utils'
+import { cn, explorerAddressUrl } from '@/lib/utils'
+import type { ArcChainId }       from '@/lib/arc/networks'
 import {
-  Sparkles, AlertTriangle, CheckCircle2, Info,
-  Wrench, ArrowRight, Eye, Rocket, Loader2, ExternalLink,
+  Sparkles, AlertTriangle, Info, ArrowRight, ExternalLink,
 } from 'lucide-react'
 
 interface Finding {
@@ -17,6 +17,7 @@ interface Finding {
 }
 
 interface AiSummaryProps {
+  networkLabel: string
   contractName: string  // reserved for future use
   contractAddress: string
   contractType: string
@@ -32,8 +33,7 @@ const LEVEL_CONFIG = {
 }
 
 export function AiExecutiveSummary({
-  contractName: _contractName,
-  contractAddress,
+  networkLabel,
   contractType,
   verified,
   health,
@@ -57,7 +57,7 @@ export function AiExecutiveSummary({
       <div className="px-5 py-4 border-b border-border-subtle">
         <p className="text-sm text-text-primary leading-relaxed">
           This <strong className="text-accent">{contractType}</strong> contract
-          {verified ? ' is verified and' : ' is unverified but'} deployed on Arc Testnet
+          {verified ? ' is verified and' : ' is unverified but'} deployed on {networkLabel}{' '}
           with a health score of{' '}
           <strong className={health >= 85 ? 'text-usdc' : health >= 65 ? 'text-status-warning' : 'text-status-error'}>
             {health}/100
@@ -71,8 +71,8 @@ export function AiExecutiveSummary({
           {contractType === 'ERC20'
             ? 'Ownership is centralized - the owner can mint unlimited tokens. Consider adding ERC20Capped to limit total supply. Adding ERC20Permit support would improve wallet UX for gasless approvals.'
             : contractType === 'ERC721'
-            ? 'Source code not verified - this reduces trust. Consider verifying on ArcScan. No randomness vulnerabilities found (PREVRANDAO = 0 on Arc).'
-            : 'Compiled against Arc constraints. Verify the contract on ArcScan to confirm its on-chain source.'
+            ? 'Source code not verified - this reduces trust. Consider verifying on the explorer. No randomness vulnerabilities found (PREVRANDAO = 0 on Arc).'
+            : 'Compiled against Arc constraints. Verify the contract on the explorer to confirm its on-chain source.'
           }
         </p>
       </div>
@@ -130,7 +130,8 @@ export function generateFindings(
   contractType: string,
   verified: boolean,
   health: number,
-  address: string
+  address: string,
+  chainId: ArcChainId
 ): Finding[] {
   const findings: Finding[] = []
 
@@ -138,10 +139,10 @@ export function generateFindings(
     findings.push({
       level:     'warning',
       title:     'Source code not verified',
-      detail:    'Users and auditors cannot inspect the contract logic. Verifying increases trust and ArcScan discoverability.',
+      detail:    'Users and auditors cannot inspect the contract logic. Verifying increases trust and makes the contract easier to find.',
       fixable:   false,
-      fixLabel:  'Verify on ArcScan',
-      href:      `https://testnet.arcscan.app/address/${address}#code`,
+      fixLabel:  'Verify on the explorer',
+      href:      explorerAddressUrl(address, chainId),
     })
   }
 
@@ -164,7 +165,7 @@ export function generateFindings(
     findings.push({
       level:   'info',
       title:   'Randomness check passed',
-      detail:  'No PREVRANDAO usage detected. Arc always returns 0 for PREVRANDAO ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â·ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â· using an oracle for randomness is the correct approach.',
+      detail:  'No PREVRANDAO usage detected. Arc always returns 0 for PREVRANDAO, so using an oracle for randomness is the correct approach.',
       fixable: false,
     })
   }
