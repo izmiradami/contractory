@@ -1,10 +1,13 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import Link from 'next/link'
 import { useAccount } from 'wagmi'
 import { CheckCircle2, Circle, ExternalLink, Loader2, Rocket } from 'lucide-react'
 import { useDeploy, type DeployPhase, type PreparedContract } from '@/hooks/features/use-deploy'
+import { useArcBalance } from '@/hooks/blockchain/use-arc-balance'
 import { useActiveArcNetwork } from '@/hooks/blockchain/use-active-arc-network'
+import { CCTP_ENABLED } from '@/lib/arc/cctp'
 import { suggestArg } from '@/lib/arc/constructor-args'
 import { cn, explorerAddressUrl, explorerTxUrl } from '@/lib/utils'
 
@@ -73,7 +76,8 @@ function ReviewForm({ prepared, onDeploy, onCancel }: {
 export function DeployWizard({ source, contractName, score }: { source: string; contractName: string; score: number }) {
   const { phase, prepared, result, error, gasEst, warnings, prepare, deploy, reset } = useDeploy()
   const { isConnected }    = useAccount()
-  const { chainId, label } = useActiveArcNetwork()
+  const { chainId, label, isMainnet } = useActiveArcNetwork()
+  const { raw: balance, isLoaded }    = useArcBalance()
 
   // What gets deployed must be what was reviewed, so an edit sends you back a step.
   useEffect(() => {
@@ -144,6 +148,14 @@ export function DeployWizard({ source, contractName, score }: { source: string; 
           <>
             {score < 60 && <p className="text-xs text-status-warning">Score {score}/100. Fix the errors first.</p>}
             {!isConnected && <p className="text-xs text-text-tertiary">Connect your wallet to deploy to {label}.</p>}
+            {isConnected && isLoaded && balance === 0n && (
+              <p className="text-xs text-status-warning">
+                This wallet has no USDC on {label}, which you need for the network fee.
+                {CCTP_ENABLED[chainId] && <>{' '}<Link href="/platform/money" className="text-interactive hover:text-interactive-hover">Move USDC to Arc</Link></>}
+                {!isMainnet && <>{' '}or get test USDC from the{' '}
+                  <a href="https://faucet.circle.com" target="_blank" rel="noopener noreferrer" className="text-interactive hover:text-interactive-hover">Circle faucet</a>.</>}
+              </p>
+            )}
             <button onClick={() => prepare({ contractName, contractType: 'CUSTOM', source })} disabled={!isConnected || score < 60} className={PRIMARY}>
               <Rocket size={15} aria-hidden="true" />Review deployment
             </button>

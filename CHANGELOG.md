@@ -10,12 +10,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Arc mainnet (chain id 5042) next to Arc Testnet, with a network switch in the header. Testnet stays the default.
 - A review step before every deployment: constructor values are shown and editable, and mainnet needs explicit confirmation.
+- Move USDC to Arc Testnet from the Base, Arbitrum, OP and Ethereum testnets with Circle CCTP. Mainnet is built but not open yet. Circle's Forwarding Service delivers it, so no balance on Arc is needed first.
+- The deploy panel says so when the wallet has no USDC on the selected Arc network.
 
 ### Changed
 - New official Arc RPC and explorer hosts. `NEXT_PUBLIC_ARC_RPC_URL` is replaced by `NEXT_PUBLIC_ARC_MAINNET_RPC_URL` and `NEXT_PUBLIC_ARC_TESTNET_RPC_URL`.
 - Contracts are listed per network. Run migration `002_arc_mainnet.sql`.
 
 ### Fixed
+- The side menu starts closed on phones, so pages are readable.
 - Mainnet source verification goes through Sourcify, because the mainnet explorer refuses API calls from servers.
 - A failed database write no longer hides a deployed contract: it is kept in the browser and the failure is shown.
 - "Verified" is shown only after the explorer confirms it, not when source is merely submitted.
