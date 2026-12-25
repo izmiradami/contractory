@@ -61,7 +61,7 @@ function Panel({ arcId, bridge }: { arcId: ArcChainId; bridge: ReturnType<typeof
 
       {showForm && !CCTP_ENABLED[arcId] && (
         <p className="rounded-lg border border-status-warning/20 bg-status-warning/10 px-3 py-2 text-xs text-status-warning">
-          This is being tested on Arc Testnet and is not open for mainnet yet. Switch to Testnet to try it.
+          New transfers to {arcNetworkLabel(arcId)} are paused.
         </p>
       )}
       {showForm && CCTP_ENABLED[arcId] && (

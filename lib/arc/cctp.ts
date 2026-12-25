@@ -15,8 +15,8 @@ export const FAST_FINALITY = 1000
 export const FORWARD_HOOK = '0x636374702d666f72776172640000000000000000000000000000000000000000' as const
 export const ANY_CALLER = pad('0x', { size: 32 })
 
-/** Mainnet opens after a real transfer has been confirmed on testnet. */
-export const CCTP_ENABLED: Record<ArcChainId, boolean> = { [ARC_MAINNET_ID]: false, [ARC_TESTNET_ID]: true }
+/** Set a network to false to stop new transfers there. Transfers already on their way still finish. */
+export const CCTP_ENABLED: Record<ArcChainId, boolean> = { [ARC_MAINNET_ID]: true, [ARC_TESTNET_ID]: true }
 
 export interface CctpNetwork {
   api:                string

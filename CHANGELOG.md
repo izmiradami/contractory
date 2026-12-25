@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Arc mainnet (chain id 5042) next to Arc Testnet, with a network switch in the header. Testnet stays the default.
 - A review step before every deployment: constructor values are shown and editable, and mainnet needs explicit confirmation.
-- Move USDC to Arc Testnet from the Base, Arbitrum, OP and Ethereum testnets with Circle CCTP. Mainnet is built but not open yet. Circle's Forwarding Service delivers it, so no balance on Arc is needed first.
+- Move USDC to Arc from Base, Arbitrum, OP Mainnet or Ethereum (and their testnets) with Circle CCTP. Circle's Forwarding Service delivers it, so no balance on Arc is needed first.
 - The deploy panel says so when the wallet has no USDC on the selected Arc network.
 
 ### Changed

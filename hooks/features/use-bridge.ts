@@ -99,7 +99,7 @@ export function useBridge() {
     setError(null)
     setPhase('quoting')
     try {
-      if (!CCTP_ENABLED[arcId]) throw new Error('Transfers to Arc mainnet are not open yet')
+      if (!CCTP_ENABLED[arcId]) throw new Error('New transfers are paused on this network')
       const q = await fetchQuote(arcId, getCctpSource(arcId, sourceChainId), parseUsdcAmount(amountText))
       setQuote({ ...q, at: Date.now(), arcId, sourceChainId })
       setPhase('review')

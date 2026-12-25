@@ -125,7 +125,7 @@ export default function PaymentsHubPage() {
             'Contract Studio · write, compile and deploy Solidity to Arc testnet or mainnet',
             'Arc Compatibility Analyzer, Security Scanner and Gas Estimator',
             'Explorer verification built into the deploy flow',
-            'USDC transfers to Arc Testnet from other test networks with Circle CCTP',
+            'USDC transfers to Arc from Base, Arbitrum, OP and Ethereum with Circle CCTP',
             'Contract Control Center · manage your deployed contracts with real data',
           ].map((item) => (
             <div key={item} className="flex items-center gap-3 px-5 py-3">
