@@ -49,7 +49,7 @@ That flow *is* the product.
 - **Security & Gas panels** — Vulnerability scanning and USDC gas estimation before you deploy.
 - **One-click deploy & verify** — Deploy to Arc mainnet or testnet and verify source on the Arc explorer, paying gas in USDC.
 - **Contract Control Center** — Per-contract overview, ABI, functions, events, and an AI-assisted executive summary, backed by real on-chain and stored data.
-- **USDC to Arc** — Bring USDC to Arc Testnet from Base, Arbitrum, OP or Ethereum Sepolia with Circle CCTP, without holding anything on Arc first. Mainnet follows after testing.
+- **USDC to Arc** — Bring USDC from Base, Arbitrum, OP Mainnet or Ethereum (or their testnets) with Circle CCTP, without holding anything on Arc first.
 - **Wallet** — Wallet connection via RainbowKit/wagmi. No account or sign-in is needed.
 
 ## Roadmap
