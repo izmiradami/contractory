@@ -32,3 +32,16 @@ All credentials belong in environment variables (e.g. Vercel project settings), 
 ## Smart contracts
 
 Contracts deployed through Contractory run on Arc Testnet or Arc mainnet. Mainnet uses real USDC and the built-in templates have not been audited. Always review compatibility and security findings before deploying, and verify deployed contracts on the Arc explorer.
+
+## Threat model
+
+What we protect, most important first:
+
+1. **Users' funds.** Templates must not lock or leak value. The app never asks for a private key or seed phrase, and the wallet signs every transaction.
+2. **The contract registry.** Nobody can add, change or claim a record that does not match the chain.
+3. **Source code.** It is stored but cannot be read with the public key.
+4. **Availability.** Compiling is expensive, so size and rate limits stay on.
+
+Public by design, not a vulnerability: `NEXT_PUBLIC_` values, contract addresses, ABIs and the contract list.
+
+Never weaken these to make a feature work: the bytecode match in `/api/contracts`, row level security, the Content Security Policy and the request limits.
