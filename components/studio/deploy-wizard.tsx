@@ -7,6 +7,7 @@ import { CheckCircle2, Circle, ExternalLink, Loader2, Rocket } from 'lucide-reac
 import { useDeploy, type DeployPhase, type PreparedContract } from '@/hooks/features/use-deploy'
 import { useArcBalance } from '@/hooks/blockchain/use-arc-balance'
 import { useActiveArcNetwork } from '@/hooks/blockchain/use-active-arc-network'
+import { CCTP_ENABLED } from '@/lib/arc/cctp'
 import { suggestArg } from '@/lib/arc/constructor-args'
 import { cn, explorerAddressUrl, explorerTxUrl } from '@/lib/utils'
 
@@ -149,10 +150,10 @@ export function DeployWizard({ source, contractName, score }: { source: string; 
             {!isConnected && <p className="text-xs text-text-tertiary">Connect your wallet to deploy to {label}.</p>}
             {isConnected && isLoaded && balance === 0n && (
               <p className="text-xs text-status-warning">
-                This wallet has no USDC on {label}, which you need for the network fee.{' '}
-                <Link href="/platform/money" className="text-interactive hover:text-interactive-hover">Move USDC to Arc</Link>
+                This wallet has no USDC on {label}, which you need for the network fee.
+                {CCTP_ENABLED[chainId] && <>{' '}<Link href="/platform/money" className="text-interactive hover:text-interactive-hover">Move USDC to Arc</Link></>}
                 {!isMainnet && <>{' '}or get test USDC from the{' '}
-                  <a href="https://faucet.circle.com" target="_blank" rel="noopener noreferrer" className="text-interactive hover:text-interactive-hover">Circle faucet</a></>}.
+                  <a href="https://faucet.circle.com" target="_blank" rel="noopener noreferrer" className="text-interactive hover:text-interactive-hover">Circle faucet</a>.</>}
               </p>
             )}
             <button onClick={() => prepare({ contractName, contractType: 'CUSTOM', source })} disabled={!isConnected || score < 60} className={PRIMARY}>

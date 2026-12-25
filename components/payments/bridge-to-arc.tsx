@@ -5,7 +5,7 @@ import { useAccount } from 'wagmi'
 import { CheckCircle2, ExternalLink, Loader2 } from 'lucide-react'
 import { formatUsdc, useBridge } from '@/hooks/features/use-bridge'
 import { useActiveArcNetwork } from '@/hooks/blockchain/use-active-arc-network'
-import { CCTP_SOURCES, getCctpSource } from '@/lib/arc/cctp'
+import { CCTP_ENABLED, CCTP_SOURCES, getCctpSource } from '@/lib/arc/cctp'
 import { arcNetworkLabel, type ArcChainId } from '@/lib/arc/networks'
 import { explorerTxUrl } from '@/lib/utils'
 
@@ -59,7 +59,12 @@ function Panel({ arcId, bridge }: { arcId: ArcChainId; bridge: ReturnType<typeof
 
       {error && <p role="alert" className="mb-3 break-words rounded-lg border border-status-error/20 bg-status-error/10 px-3 py-2 text-xs text-status-error">{error}</p>}
 
-      {showForm && (
+      {showForm && !CCTP_ENABLED[arcId] && (
+        <p className="rounded-lg border border-status-warning/20 bg-status-warning/10 px-3 py-2 text-xs text-status-warning">
+          This is being tested on Arc Testnet and is not open for mainnet yet. Switch to Testnet to try it.
+        </p>
+      )}
+      {showForm && CCTP_ENABLED[arcId] && (
         <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); setAccepted(false); void getQuote(arcId, sourceId, amount) }}>
           <label className="block space-y-1">
             <span className="text-xs text-text-tertiary">From</span>

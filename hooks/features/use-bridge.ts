@@ -8,7 +8,7 @@ import {
   type EIP1193Provider, type Chain,
 } from 'viem'
 import {
-  CCTP_NETWORKS, burnArgs, fetchQuote, fetchStatus, getCctpSource, messageTransmitterAbi, parseUsdcAmount,
+  CCTP_ENABLED, CCTP_NETWORKS, burnArgs, fetchQuote, fetchStatus, getCctpSource, messageTransmitterAbi, parseUsdcAmount,
   tokenMessengerAbi, USDC_DECIMALS, type CctpQuote,
 } from '@/lib/arc/cctp'
 import { getArcClient } from '@/lib/arc/client'
@@ -99,6 +99,7 @@ export function useBridge() {
     setError(null)
     setPhase('quoting')
     try {
+      if (!CCTP_ENABLED[arcId]) throw new Error('Transfers to Arc mainnet are not open yet')
       const q = await fetchQuote(arcId, getCctpSource(arcId, sourceChainId), parseUsdcAmount(amountText))
       setQuote({ ...q, at: Date.now(), arcId, sourceChainId })
       setPhase('review')
