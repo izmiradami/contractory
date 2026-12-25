@@ -49,6 +49,7 @@ That flow *is* the product.
 - **Security & Gas panels** — Vulnerability scanning and USDC gas estimation before you deploy.
 - **One-click deploy & verify** — Deploy to Arc mainnet or testnet and verify source on the Arc explorer, paying gas in USDC.
 - **Contract Control Center** — Per-contract overview, ABI, functions, events, and an AI-assisted executive summary, backed by real on-chain and stored data.
+- **USDC to Arc** — Bring USDC from Base, Arbitrum, OP Mainnet or Ethereum with Circle CCTP, without holding anything on Arc first.
 - **Wallet** — Wallet connection via RainbowKit/wagmi. No account or sign-in is needed.
 
 ## Roadmap
@@ -59,7 +60,7 @@ Contractory v1.0 is focused on the core contract-development journey. Planned fo
 - **Templates** — A searchable gallery of Arc-ready contract templates.
 - **Security Center** — Portfolio-wide static analysis and audit history.
 - **AI Assistant** — A conversational pair-programmer for Arc Solidity.
-- **Payments Hub** — USDC send, bridge, swap and automations.
+- **Payments Hub** — USDC send, swap and automations.
 - **AI Agents** — On-chain agent identity and reputation (ERC-8004 / ERC-8183).
 
 These appear in the app today as premium "Coming Soon" previews — no mock data, no fake interactions.

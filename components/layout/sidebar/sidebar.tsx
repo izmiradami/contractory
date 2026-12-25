@@ -2,7 +2,7 @@
 
 import Link            from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useState }    from 'react'
+import { useEffect, useState }    from 'react'
 import {
   LayoutDashboard, Code2, FileCode, CircleDollarSign, Bot, Search,
   Sparkles, Settings, ChevronLeft, ChevronRight, ShieldCheck,
@@ -35,7 +35,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'AI Assistant',    path: '/platform/assistant', icon: Sparkles,        group: 'tools', comingSoon: true },
 
   // Finance
-  { label: 'Payments',        path: '/platform/money',     icon: CircleDollarSign, group: 'finance', comingSoon: true },
+  { label: 'Payments',        path: '/platform/money',     icon: CircleDollarSign, group: 'finance' },
 ]
 
 const GROUP_LABELS: Record<string, string> = {
@@ -49,6 +49,9 @@ const GROUP_LABELS: Record<string, string> = {
 export function Sidebar() {
   const pathname   = usePathname()
   const [collapsed, setCollapsed] = useState(false)
+
+  // On a phone the open menu would leave no room for the page.
+  useEffect(() => { if (window.matchMedia('(max-width: 767px)').matches) setCollapsed(true) }, [])
 
   // Group items
   const groups = NAV_ITEMS.reduce<Record<string, NavItem[]>>((acc, item) => {

@@ -44,6 +44,7 @@ export function useArcBalance() {
     formatted,
     compact,
     isLoading,
+    isLoaded: erc20Balance !== undefined,
     isConnected,
     address,
   }

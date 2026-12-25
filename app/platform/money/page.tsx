@@ -1,9 +1,10 @@
 'use client'
 
 import { useArcBalance } from '@/hooks/blockchain/use-arc-balance'
+import { BridgeToArc } from '@/components/payments/bridge-to-arc'
 import { cn } from '@/lib/utils'
 import {
-  ArrowLeftRight, Repeat2, Wallet, Zap, Send,
+  Repeat2, Wallet, Zap, Send,
   CheckCircle2, Clock, Sparkles,
 } from 'lucide-react'
 
@@ -15,12 +16,6 @@ const PREVIEW_FEATURES = [
     title: 'Send USDC',
     desc: 'Single, batch and CSV-based USDC transfers with live Arc gas estimation.',
     status: 'Planned for v1.1',
-  },
-  {
-    icon: ArrowLeftRight,
-    title: 'Bridge',
-    desc: 'Move USDC across chains via Circle CCTP and other canonical routes.',
-    status: 'Awaiting Arc bridge infrastructure',
   },
   {
     icon: Repeat2,
@@ -55,7 +50,7 @@ export default function PaymentsHubPage() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-text-primary">Payments Hub</h1>
           <p className="mt-1 text-sm text-text-secondary">
-            Programmable money on Arc · send, bridge, swap and automate USDC
+            Bring USDC to Arc so you can deploy
           </p>
         </div>
         <div className="rounded-lg border border-usdc-border bg-usdc-subtle px-3 py-2 text-right">
@@ -65,6 +60,8 @@ export default function PaymentsHubPage() {
           </p>
         </div>
       </div>
+
+      <BridgeToArc />
 
       {/* Hero preview banner */}
       <div className="relative overflow-hidden rounded-2xl border border-border-subtle bg-background-secondary mb-6">
@@ -81,12 +78,12 @@ export default function PaymentsHubPage() {
             <span className="text-xs font-semibold text-accent">Coming Soon</span>
           </div>
           <h2 className="text-xl font-semibold text-text-primary mb-2">
-            Programmable payments are on the way
+            More payment tools are on the way
           </h2>
           <p className="mx-auto max-w-xl text-sm text-text-secondary leading-relaxed">
             Contractory v1.0 is focused on being the best place to build, deploy and manage
-            smart contracts on Arc. Full USDC payments · sending, bridging, swapping and
-            automations · will arrive in upcoming releases as the Arc ecosystem matures.
+            smart contracts on Arc. Sending, swapping and
+            automations will arrive in upcoming releases as the Arc ecosystem matures.
           </p>
         </div>
       </div>
@@ -128,6 +125,7 @@ export default function PaymentsHubPage() {
             'Contract Studio · write, compile and deploy Solidity to Arc testnet or mainnet',
             'Arc Compatibility Analyzer, Security Scanner and Gas Estimator',
             'Explorer verification built into the deploy flow',
+            'USDC transfers to Arc from Base, Arbitrum, OP and Ethereum with Circle CCTP',
             'Contract Control Center · manage your deployed contracts with real data',
           ].map((item) => (
             <div key={item} className="flex items-center gap-3 px-5 py-3">

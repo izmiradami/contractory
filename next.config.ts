@@ -19,6 +19,7 @@ const csp = [
     'https://rpc.mainnet.arc.io https://rpc.testnet.arc.io',
     origin(process.env.NEXT_PUBLIC_ARC_MAINNET_RPC_URL), origin(process.env.NEXT_PUBLIC_ARC_TESTNET_RPC_URL),
     origin(process.env.NEXT_PUBLIC_SUPABASE_URL),
+    'https://iris-api.circle.com https://iris-api-sandbox.circle.com',
     'https://*.walletconnect.com wss://*.walletconnect.com https://*.walletconnect.org wss://*.walletconnect.org',
     'https://*.reown.com https://*.web3modal.org https://*.web3modal.com',
     'https://*.coinbase.com wss://*.coinbase.com https://*.metamask.io wss://*.metamask.io',
