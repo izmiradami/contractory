@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Contracts are listed per network. Run migration `002_arc_mainnet.sql`.
 
 ### Fixed
+- Mainnet source verification goes through Sourcify, because the mainnet explorer refuses API calls from servers.
 - A failed database write no longer hides a deployed contract: it is kept in the browser and the failure is shown.
 - "Verified" is shown only after the explorer confirms it, not when source is merely submitted.
 - Deployments that would revert, or that the wallet cannot pay for, stop before any gas is spent.

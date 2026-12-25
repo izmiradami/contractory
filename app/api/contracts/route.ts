@@ -4,7 +4,7 @@ import { isHash }          from 'viem'
 import { getArcClient }    from '@/lib/arc/client'
 import { ARC_MAINNET_ID, isArcChainId } from '@/lib/arc/networks'
 import { compileContract } from '@/lib/server/compile'
-import { isVerifiedOnExplorer } from '@/lib/server/explorer'
+import { isVerified } from '@/lib/server/verification'
 import { isValidContractName, isValidSource, rateLimit, readJson } from '@/lib/server/rate-limit'
 import { createLogger }    from '@/packages/logger'
 
@@ -54,7 +54,7 @@ export async function POST(req: NextRequest) {
 
     const address  = receipt.contractAddress.toLowerCase()
     const owner    = tx.from.toLowerCase()
-    const verified = await isVerifiedOnExplorer(chainId, address)
+    const verified = await isVerified(chainId, address)
     const block    = await client.getBlock({ blockNumber: receipt.blockNumber })
 
     const { error } = await createClient(url, key, { auth: { persistSession: false } })

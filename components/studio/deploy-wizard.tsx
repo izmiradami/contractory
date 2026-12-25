@@ -50,7 +50,7 @@ function ReviewForm({ prepared, onDeploy, onCancel }: {
       ))}
       <label className="flex max-w-md items-start gap-2 text-2xs text-text-tertiary">
         <input type="checkbox" checked={publish} onChange={(e) => setPublish(e.target.checked)} className="mt-0.5" />
-        Publish the source on the Arc explorer so others can check it. Anyone will be able to read it.
+        Publish the source (Arc explorer, and Sourcify on mainnet) so others can check it. Anyone will be able to read it.
       </label>
       {isMainnet && (
         <label className="flex max-w-md items-start gap-2 rounded-lg border border-status-warning/20 bg-status-warning/10 px-3 py-2">
